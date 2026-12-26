@@ -18,6 +18,8 @@ V={
 'puerta_patio':((1.1,12.0,1.5),(3.4,11.3,1.15),18,1.1,-.03),
 'escalera':((4.75,5.3,6.35),(5.9,7.2,6.75),15,1.0,.06),
 'escalera1':((3.2,2.0,1.55),(1.3,5.2,1.25),17,1.0,0),
+'paneles':((.75,1.5,1.5),(3.6,3.6,1.15),18,1.0,0),
+'paneles_der':((5.1,4.35,1.5),(3.75,2.75,1.1),18,1.0,0),
 'patio':((3.27,11.35,1.5),(3.27,14.3,1.5),19,1.0,.02),
 'patio_loft':((4.1,12.25,1.55),(4.5,14.3,1.35),15,1.0,.02),
 'bano2':((4.05,7.2,4.0),(4.1,4.5,3.7),16,1.2,-.05),
@@ -100,7 +102,11 @@ def lamina(q,m,g):
     q=[Vector(p) for p in q]; n=(q[1]-q[0]).cross(q[2]-q[0]).normalized()*g/2
     obj('v',[p-n for p in q]+[p+n for p in q],[(3,2,1,0),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],m)
 for l,q in dat['glass']: lamina(q,vid,.006)
-for k,q in dat.get('opal',[]): lamina(q,sat if k=='L1' else opa,.008)
+for k,q in dat.get('opal',[]):
+    if k!='L1e': lamina(q,sat if k=='L1' else opa,.008); continue
+    x,y0,z0=q[0]; y1=q[1][1]; z1=q[2][2]; n=int((y1-y0)/.028)*8  # vidrio acanalado: medias canas verticales de 28 mm
+    pt=[(x+.007*abs(math.sin(math.pi*i/8)),y0+(y1-y0)*i/n) for i in range(n+1)]; pt+=[(x-.007*abs(math.sin(math.pi*i/8))-.003,y0+(y1-y0)*i/n) for i in range(n,-1,-1)]; m=len(pt)
+    obj('v',[(a,b,z) for z in(z0,z1) for a,b in pt],[(i,(i+1)%m,m+(i+1)%m,m+i) for i in range(m)],satin('acanalado',.22,.72))
 for l,a,b_,c,z0,z1,eje in dat['velo']:
     n=int((b_-a)*70); vs=[]
     for i in range(n+1):
