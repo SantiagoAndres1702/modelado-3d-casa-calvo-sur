@@ -1,7 +1,9 @@
 """Casa Calvo Sur V3: levanta el modelo 3D desde las coordenadas de los DWG (metros).
-Uso: python3 construir.py SALIDA [--bake TAM MUESTRAS]"""
+Uso: python3 construir.py SALIDA [--propuesta] [--bake TAM MUESTRAS]
+--propuesta: piso 1 con el apartaestudio reorganizado (cuarto, cocina y baño); solo exporta y hornea el piso 1."""
 import bpy, bmesh, sys, math, numpy as np, os
 from mathutils import Matrix, Vector
+PROP='--propuesta' in sys.argv
 OUT=sys.argv[1]; os.makedirs(OUT,exist_ok=True)
 N=2.40; T=2.25            # entrepiso (niveles del Revit) y altura libre
 OX=-0.15                  # el DWG del piso 2 está corrido 15 cm
@@ -29,6 +31,11 @@ w(0,5.11,12.76,5.57,12.86); head(0,5.57,12.76,6.25,12.86)
 w(0,4.56,4.49,4.65,7.74); w(0,4.65,7.64,6.25,7.74); w(0,4.65,4.49,5.45,4.59); head(0,5.45,4.49,6.25,4.59); head(0,3.81,6.85,4.56,6.93)
 zone(0,.3,.2,3.81,11.08,'granito'); zone(0,.3,11.08,2.72,14.55,'porcelana','cocina'); zone(0,2.72,11.0,2.75,11.82,'porcelana')
 zone(0,3.81,.0,6.25,6.89,'granito'); zone(0,3.81,6.89,6.25,11.97,'granito'); zone(0,5.01,12.07,6.25,12.76,'marmol'); zone(0,5.11,12.76,6.25,14.55,'marmol','bgris')
+if PROP: # propuesta del apartaestudio: cuarto adelante, cocina al fondo con ventana al patio
+    opening(0,3.88,11.97,4.6,12.07,1.1,2.05,True,2)
+    w(0,3.81,9.80,4.2,9.88); head(0,4.2,9.80,5.0,9.88); w(0,5.0,9.80,5.08,9.88); w(0,6.17,9.80,6.25,9.88)
+    w(0,5.08,9.80,6.17,9.88,0,1.05); w(0,5.08,9.80,6.17,9.88,2.08,T); GLASS.append((0,5.08,9.80,6.17,9.88,1.05,2.08,2))
+    zone(0,3.81,9.84,6.25,12.0,'porcelana','cocina')
 # ---------- PISO 2 (coordenadas del DWG)
 w(1,.15,.14,.44,14.85); w(1,.15,-.69,.3,.14); w(1,.3,-.69,.73,-.49); win(1,.73,-.69,3.63,-.49,.85,2.1,3); win(1,3.93,-.69,6.23,-.49,.85,2.1,3)
 w(1,6.23,-.69,7.01,-.49); w(1,6.63,-.49,7.01,4.44); w(1,3.63,-.69,3.93,3.31); w(1,3.34,3.21,3.63,3.31); head(1,2.44,3.21,3.34,3.31)
@@ -340,7 +347,15 @@ sofa('L1',.34+.82,1.0,0,90,1.95); rug('L1',.95,.9,2.75,3.1,0); table('L1',1.85,2
 dining('L1',1.65,8.7,0,1.5,.85,2); closet('L1',.31,9.9,.71,11.05,0,.9,2,'+x'); art('L1',.33,8.8,1.12,90,.8,.55,'terracota'); nicho('L1',3.51,8.6,9.6,.95,1.85,-1); art('L1',3.49,7.4,1.15,-90,.8,.6,'mostaza')
 counter('L1',.31,12.12,.91,14.54,0); counter('L1',.91,13.94,2.0,14.54,0); W['L1'].box('gabinete',.31,12.12,1.45,.35,2.4,.7); W['L1'].box('gabinete',1.2,14.2,1.6,.8,.34,.5); W['L1'].box('metal',1.2,14.08,1.52,.8,.46,.07); [W['L1'].box('metal',.905,y,.62,.02,.02,.2) for y in(12.5,12.9,13.3,13.7)]; W['L1'].box('negro',.4,13.0,.9,.42,.5,.01); fridge('L1',2.02,13.88,2.6,14.53,0,0); p=W['L1']; p.box('metal',1.2,14.05,.9,.5,.35,.012); p.cyl('metal',1.45,14.46,.9,.012,.28)
 plant('L1',3.35,14.2,0,1.2); plant('L1',3.05,13.0,0,.8); plant('L1',4.2,14.2,0,1.1)
-bed('L1',5.03,9.07+1.9,0,180,1.2,1.9,'terracota'); table('L1',5.03,8.72,0,1.0,.36,.74); chair('L1',5.03,8.38,0,180); closet('L1',3.83,11.47,5.0,11.96,0,2.2,3); 
+
+if not PROP: bed('L1',5.03,9.07+1.9,0,180,1.2,1.9,'terracota'); table('L1',5.03,8.72,0,1.0,.36,.74); chair('L1',5.03,8.38,0,180); closet('L1',3.83,11.47,5.0,11.96,0,2.2,3)
+else:
+    bed('L1',5.62,7.82+1.9,0,180,1.2,1.9,'terracota'); closet('L1',3.82,8.2,4.24,9.6,0,2.2,3,'+x'); door(0,4.24,9.9,90,.7); art('L1',6.24,8.8,1.25,-90,.7,.5,'mostaza')
+    cocina3('L1',3.82,11.39,5.0,11.96,0,'-y',3); p=W['L1']; p.box('metal',3.95,11.5,.9,.5,.36,.012); p.cyl('metal',4.2,11.9,.9,.012,.28); p.box('metal',4.188,11.75,1.17,.024,.16,.02)
+    p.box('negro',4.62,11.46,.9,.32,.44,.012); [p.cyl('marco',4.78,y,.912,.07,.012) for y in(11.57,11.79)]; p.box('metal',4.62,11.6,1.5,.36,.36,.07); p.box('metal',4.72,11.8,1.57,.16,.16,.66)
+    fridge('L1',5.67,9.92,6.24,10.5,0,0); cocina3('L1',5.67,10.52,6.24,11.32,0,'-x',2); cocina3('L1',5.92,9.92,6.24,11.32,0,'-x',3,True,h0=1.52,rep=2)
+    p.box('roblegris',3.82,10.62,.98,.36,.74,.04); p.box('roblegris',3.82,10.62,.5,.05,.74,.48); stool('L1',4.34,10.99,0)
+
 wc('L1',5.33,13.68,0,-90,'negro'); sink('L1',5.13,13.16,0,-90,.48,.38,'negro'); shower('L1',6.24,14.54,0,180,1.12,.58)
 plant('L1',4.1,3.9,0,1.1); W['L1'].box('nogal',3.83,1.2,.42,.35,1.4,.06); W['L1'].box('nogal',3.83,1.25,0,.33,.05,.42); W['L1'].box('nogal',3.83,2.5,0,.33,.05,.42)
 W['L1'].box('metal',3.83,.02,1.95,2.4,.16,.14)
@@ -380,6 +395,7 @@ sofa('L3',3.68+.82,8.95,z,90,1.8,'tela2','terracota'); cortina(2,3.0,4.75,12.36,
 wc('L3',5.42,13.2,z,-90); shower('L3',6.54,14.64,z,180,1.33,1.05); mampara('L3',5.21,6.54,13.58,z); sink('L3',6.54,12.85,z,90,.45,.38)
 # lamparas
 LUZ=[(0,1.9,2,9),(0,1.7,8.7,14),(0,1.6,12.9,7),(0,2.9,5.2,5),(0,5.0,2.2,9),(0,4.2,5.8,5),(0,5.6,5.2,5),(0,5.0,9.4,10),(0,5.7,13.4,3),(1,2.0,1.4,11),(1,5.1,1.8,13),(1,2.95,5.2,7),(1,1.35,9,10),(1,1.6,13.3,7),(1,4.4,9.6,13),(1,4.05,6.3,2.5),(1,5.6,12.4,3.5),(1,5.6,5.0,6),(2,1.9,.5,8),(2,5.6,2.6,14),(2,2.9,4.6,7),(2,1.1,3.0,4),(2,1.3,5.2,5),(2,1.4,7,2.5),(2,1.0,8.2,2.5),(2,1.9,10.1,9),(2,1.4,13.1,9),(2,5.3,9.2,13),(2,4.7,11.9,4),(2,5.8,13.3,3.5),(2,4.05,5.6,3),(2,5.4,6.3,8),(2,5.4,0,3)]
+if PROP: LUZ.remove((0,5.0,9.4,10)); LUZ+=[(0,4.9,8.7,8),(0,4.85,10.8,8)]
 for l,x,y,_ in LUZ: W[f'L{l+1}'].cyl('lampara',x,y,l*N+T-.025,.13,.02,n=20)
 # exterior: calle de las fotos
 def tejas(g,x0,x1,y0,y1,z0,z1,paso=.19,m='teja',r0=.085):
@@ -493,7 +509,8 @@ for l,x,y,p_ in LUZ:
 bpy.ops.wm.save_as_mainfile(filepath=f'{OUT}/casa.blend')
 if '--bake' in sys.argv:
     i=sys.argv.index('--bake'); size,sp=int(sys.argv[i+1]),int(sys.argv[i+2]); import time; t0=time.time()
-    vl=bpy.context.view_layer
+    vl=bpy.context.view_layer; todos=objs
+    if PROP: objs=[o for o in objs if o.name=='L1']
     for o in objs: o.select_set(True); o.data.uv_layers.new(name='LM'); o.data.uv_layers.active=o.data.uv_layers['LM']
     vl.objects.active=objs[0]; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
     # el exterior lejano ocupa menos textura: se escala despues de desplegar
@@ -509,7 +526,7 @@ if '--bake' in sys.argv:
     im=bpy.data.images.new('LM',size,size,float_buffer=True)
     for m in mats:
         nt=m.node_tree; nn=nt.nodes.new('ShaderNodeTexImage'); nn.image=im; nt.nodes.active=nn
-    for o in objs:
+    for o in todos:
         if o.name=='VEC': o.visible_diffuse=False; o.visible_shadow=False
     sc.render.engine='CYCLES'; sc.cycles.device='CPU'; sc.cycles.samples=sp; sc.cycles.use_denoising=False; sc.cycles.diffuse_bounces=5; sc.cycles.max_bounces=6; sc.cycles.sample_clamp_indirect=6; sc.cycles.caustics_reflective=False
     b=sc.render.bake; b.use_pass_direct=b.use_pass_indirect=True; b.use_pass_color=False; b.margin=3

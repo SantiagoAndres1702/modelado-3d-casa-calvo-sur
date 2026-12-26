@@ -11,8 +11,9 @@ export async function crear(canvas,{alConteo=()=>{},antialias=true,preserve=fals
   renderer.toneMapping=THREE.NeutralToneMapping;
   const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(70,16/9,.06,300);
   const [D,glb,lmB]=await Promise.all([get('datos.json','json'),get('casa.json','json',alConteo),get('luz.jpg','blob')]);
+  let M;
   const tex=async(src)=>{const t=await new THREE.TextureLoader().loadAsync(src);t.colorSpace=THREE.SRGBColorSpace;t.flipY=false;return t};
-  const url=URL.createObjectURL(lmB),lm=await tex(url);lm.channel=1;lm.generateMipmaps=false;lm.minFilter=THREE.LinearFilter;
+  const luz=async b=>{const lm=await tex(URL.createObjectURL(b));lm.channel=1;lm.generateMipmaps=false;lm.minFilter=THREE.LinearFilter;return lm},lm=await luz(lmB);
   const T={};await Promise.all([...new Set(Object.values(D.mat).map(m=>m[1]).filter(Boolean))].map(async k=>{const t=await tex(`tex/${k}.jpg`);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;T[k]=t}));
   // reflejo real en los pisos pulidos: se dibuja la casa en espejo bajo el piso donde está la cámara
   const RT=new THREE.WebGLRenderTarget(512,512,{type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});
@@ -27,29 +28,35 @@ export async function crear(canvas,{alConteo=()=>{},antialias=true,preserve=fals
     vc.fov=c.fov;vc.aspect=c.aspect;vc.near=c.near;vc.far=c.far;vc.updateProjectionMatrix();vc.position.set(p.x,2*h-p.y,p.z);vc.up.set(u.x,-u.y,u.z);vc.lookAt(p.x+f.x,2*h-p.y-f.y,p.z+f.z);vc.updateMatrixWorld();
     U.mR.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(vc.projectionMatrix).multiply(vc.matrixWorldInverse);
     clip.constant=-(h+.01);renderer.clippingPlanes=[clip];renderer.setRenderTarget(RT);renderer.clear();renderer.render(scene,vc);renderer.setRenderTarget(null);renderer.clippingPlanes=[];U.hR.value=h};
-  const M={};for(const[k,[c,t,,propio,brillo]]of Object.entries(D.mat)){
+  const mats=(D,lm)=>{const M={};for(const[k,[c,t,,propio,brillo]]of Object.entries(D.mat)){
     const m=new THREE.MeshBasicMaterial({map:t?T[t]:null,lightMap:lm,lightMapIntensity:LMK*Math.PI});
     if(propio)m.color.setRGB(1,1,1);else m.color.setRGB(...c.map(v=>v*(t?1.2:1)));
     if(k==='lampara'){m.lightMap=null;m.color.setRGB(3,2.7,2.2)} if(k==='corte'){m.lightMap=null;m.color.setRGB(.03,.05,.07)}
-    if(k==='cortina')m.side=THREE.DoubleSide;if(brillo)pulido(m,brillo);M[k]=m}
-  const g=await new GLTFLoader().parseAsync(await new Response(new Blob([Uint8Array.from(atob(glb.gz),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),''),G={};
-  for(const n of[...g.scene.children]){G[n.name]=new THREE.Group();G[n.name].add(n);scene.add(G[n.name]);n.traverse(o=>{if(o.isMesh)o.material=M[o.material.name]||M.muro})}
+    if(k==='cortina')m.side=THREE.DoubleSide;if(brillo)pulido(m,brillo);M[k]=m}return M};M=mats(D,lm);
+  const abre=async glb=>(await new GLTFLoader().parseAsync(await new Response(new Blob([Uint8Array.from(atob(glb.gz),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),'')).scene,G={},pinta=(n,M)=>n.traverse(o=>{if(o.isMesh)o.material=M[o.material.name]||M.muro});
+  const sc0=await abre(glb);
+  for(const n of[...sc0.children]){G[n.name]=new THREE.Group();G[n.name].add(n);scene.add(G[n.name]);pinta(n,M)}
   const vid=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,
     vertexShader:'varying vec3 n,v;void main(){vec4 p=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-p.xyz;gl_Position=projectionMatrix*p;}',
     fragmentShader:'varying vec3 n,v;void main(){float f=pow(1.-abs(dot(normalize(n),normalize(v))),3.);gl_FragColor=vec4(mix(vec3(.45,.62,.72),vec3(.85,.93,1.),f),.10+.5*f);}'});
-  for(const[l,q]of D.glass){const b=new THREE.BufferGeometry().setFromPoints(q.map(p=>P(...p)));b.setIndex([0,1,2,0,2,3]);b.computeVertexNormals();G['L'+(l+1)].add(new THREE.Mesh(b,vid))}
+  const vidrios=(D,en)=>{for(const[l,q]of D.glass){if(!en(l))continue;const b=new THREE.BufferGeometry().setFromPoints(q.map(p=>P(...p)));b.setIndex([0,1,2,0,2,3]);b.computeVertexNormals();en(l).add(new THREE.Mesh(b,vid))}};
   // velos: tela blanca translúcida con pliegues
   const velo=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,vertexShader:'varying vec2 q;void main(){q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:'varying vec2 q;void main(){float w=.5+.5*sin(q.x*52.+sin(q.x*9.)*2.);float b=smoothstep(.75,1.,sin(q.y*26.));gl_FragColor=vec4(vec3(.90+.08*w),.42+.2*w+.12*b);}'});
-  for(const[l,a,b,c,z0,z1,eje]of D.velo){const g=new THREE.BufferGeometry(),v=[],uv=[],ix=[],n=Math.ceil((b-a)*24);for(let i=0;i<=n;i++){const u=a+(b-a)*i/n,o=c+.02*Math.sin((u-a)*52);for(const z of[z0,z1]){const p=eje==='x'?P(u,o,z):P(o,u,z);v.push(p.x,p.y,p.z);uv.push(u-a,z-z0)}if(i<n)ix.push(2*i,2*i+2,2*i+1,2*i+1,2*i+2,2*i+3)}
-    g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);const m=new THREE.Mesh(g,velo);m.renderOrder=2;G['L'+(l+1)].add(m)}
+  const velos=(D,en)=>{for(const[l,a,b,c,z0,z1,eje]of D.velo){if(!en(l))continue;const g=new THREE.BufferGeometry(),v=[],uv=[],ix=[],n=Math.ceil((b-a)*24);for(let i=0;i<=n;i++){const u=a+(b-a)*i/n,o=c+.02*Math.sin((u-a)*52);for(const z of[z0,z1]){const p=eje==='x'?P(u,o,z):P(o,u,z);v.push(p.x,p.y,p.z);uv.push(u-a,z-z0)}if(i<n)ix.push(2*i,2*i+2,2*i+1,2*i+1,2*i+2,2*i+3)}
+    g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);const m=new THREE.Mesh(g,velo);m.renderOrder=2;en(l).add(m)}};
+  const pone=(D,en)=>{vidrios(D,en);velos(D,en)};pone(D,l=>G['L'+(l+1)]);
   const cielo=new THREE.Mesh(new THREE.SphereGeometry(100,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,
     vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:`varying vec3 p;float h(vec2 q){return fract(sin(dot(q,vec2(12.98,78.23)))*43758.5);}float n(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
     void main(){vec3 d=normalize(p);float e=max(d.y,0.);vec3 c=mix(vec3(.80,.88,.94),vec3(.27,.50,.78),pow(e,.55));vec2 q=d.xz/(e+.18)*1.6;float w=n(q)*.55+n(q*2.1)*.28+n(q*4.3)*.17;c=mix(c,vec3(.98),smoothstep(.38,.72,w)*smoothstep(.0,.2,e)*.85);gl_FragColor=vec4(c,1.);}`}));cielo.renderOrder=-1;scene.add(cielo);
   const ver=(...on)=>{for(const k in G)G[k].visible=on.length===0||on.includes(k)};
   const mirar=(p,t,fov)=>{camera.position.copy(P(...p));camera.lookAt(P(...t));if(fov&&camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}};
-  return{renderer,scene,camera,G,ver,mirar,solidos:D.solid,render:()=>{cielo.position.copy(camera.position);{const p=camera.position,h=p.x>-.1&&p.x<7.4&&p.y<7.2?Math.min(1,Math.max(0,(-p.z+1.6)/2.4))*(-p.z<15?1:0):0;renderer.toneMappingExposure=.8+.5*h}espejo();renderer.render(scene,camera)}}
+  // propuesta: otra version del piso 1 que se alterna con la original
+  const L1a=G.L1;let L1b,Db;const api={propuesta:async on=>{
+    if(on&&!L1b){const[d,g,l]=await Promise.all([get('propuesta/datos.json','json'),get('propuesta/casa.json','json'),get('propuesta/luz.jpg','blob')]);const m=mats(d,await luz(l)),n=(await abre(g)).children[0],b=new THREE.Group();b.add(n);pinta(n,m);pone(d,l=>l===0?b:null);b.visible=false;scene.add(b);Db=d;L1b=b}
+    const v=G.L1.visible;G.L1.visible=false;G.L1=on?L1b:L1a;G.L1.visible=v;api.solidos=on?Db.solid:D.solid}};
+  return Object.assign(api,{renderer,scene,camera,G,ver,mirar,solidos:D.solid,render:()=>{cielo.position.copy(camera.position);{const p=camera.position,h=p.x>-.1&&p.x<7.4&&p.y<7.2?Math.min(1,Math.max(0,(-p.z+1.6)/2.4))*(-p.z<15?1:0):0;renderer.toneMappingExposure=.8+.5*h}espejo();renderer.render(scene,camera)}})
 }
 // ---- recorrido: cada tramo [titulo, piso, segundos, [ [t 0..1, posicion, punto que mira] ... ], opciones]
 const A=2.4,B=4.8,e=1.5;

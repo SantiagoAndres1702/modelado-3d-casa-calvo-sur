@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <title>Casa Calvo Sur 3D</title>
-<meta name="claude:search" content="Modelo 3D interactivo de una casa de tres pisos construido desde sus planos. Se puede ver un recorrido automático, caminar por cada espacio y separar los pisos como en una maqueta. Visor a pantalla completa, tour virtual, casa de muñecas.">
+<meta name="claude:search" content="Modelo 3D interactivo de una casa de tres pisos construido desde sus planos. Se puede ver un recorrido automático, caminar por cada espacio y separar los pisos como en una maqueta y comparar los planos con una propuesta de cambios. Visor a pantalla completa, tour virtual, casa de muñecas.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -26,7 +26,8 @@ nav{background:var(--paper);padding:10px 16px 12px;display:grid;gap:9px}
 button{font:600 16px/1 Overpass,system-ui,sans-serif;color:inherit;border:0;border-radius:4px;background:var(--soft);min-height:44px;padding:3px 15px 0;flex:none;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 button:focus-visible,input:focus-visible{outline:3px solid var(--brick);outline-offset:-3px}
 button[aria-pressed=true]{background:var(--ink);color:#fff}
-#m button{flex:1}
+#m button,#x button{flex:1}
+#x button[aria-pressed=true]{background:var(--brick)}
 #s .on{background:var(--brick);color:#fff}
 input[type=range]{flex:1;accent-color:var(--brick);height:44px;margin:0}
 [hidden]{display:none!important}
@@ -38,15 +39,18 @@ input[type=range]{flex:1;accent-color:var(--brick);height:44px;margin:0}
 <div id="p" aria-label="Caminar"><i></i><button data-k="w" aria-label="Adelante"><svg viewBox="0 0 24 24"><path d="M12 4l9 15H3z"/></svg></button><i></i>
 <button data-k="a" aria-label="Izquierda"><svg viewBox="0 0 24 24"><path d="M4 12l15-9v18z"/></svg></button><button data-k="s" aria-label="Atrás"><svg viewBox="0 0 24 24"><path d="M12 20L3 5h18z"/></svg></button><button data-k="d" aria-label="Derecha"><svg viewBox="0 0 24 24"><path d="M20 12L5 21V3z"/></svg></button></div>
 <div id="c"><b>Casa Calvo Sur</b><span id="cm">Cargando la casa…</span><progress id="cp" max="1" value="0"></progress></div></main>
-<nav><div class="f" id="s"></div>
+<nav><div class="f" id="x" role="group" aria-label="Versión del diseño"><button data-x="0" aria-pressed="true">Planos V3</button><button data-x="1" aria-pressed="false">Mi propuesta</button></div><div class="f" id="s"></div>
 <div class="f" id="m"><button data-m="tour">Recorrido</button><button data-m="andar">Caminar</button><button data-m="maq">Maqueta</button></div></nav></div>
 <script type="module">
 import {crear,tourEn,TOUR,DUR,P,THREE} from './casa3d.js';
 const $=i=>document.getElementById(i),v=$('v'),tit=$('t').children;
-const LUG=[ // nombre, piso, posición, punto que mira
+const LA=[ // nombre, piso, posición, punto que mira
 ['Fachada',1,[1.2,-9.5,1.5],[3.4,0,3.2]],['Sala',1,[2.95,3.9,1.5],[.9,1.4,.9]],['Comedor',1,[2.9,6.6,1.5],[1.5,9,.8]],['Cocina',1,[1.9,11.9,1.5],[1,14.4,1]],['Habitación',1,[4.2,7.6,1.5],[5.4,10.4,.7]],
 ['Alcoba',2,[2.9,2.0,3.9],[1.2,.3,3.1]],['Estudio',2,[4.9,3.4,3.9],[5.2,-.6,3.4]],['Alcoba principal',2,[3.2,8.7,3.9],[5.4,9.9,3.1]],['Taller',2,[1.85,8.6,3.9],[1.35,14,3.4]],
 ['Sala comedor del frente',3,[4.0,3.4,6.3],[6.3,1.7,5.6]],['Cocina del frente',3,[2.6,2.6,6.3],[1.2,-.3,5.7]],['Habitación 2',3,[1.8,4.4,6.3],[.4,5.9,5.3]],['Habitación 1',3,[3.05,9.1,6.3],[1.4,10.6,5.5]],['Sala comedor de atrás',3,[4.8,8.3,6.3],[6.4,10.6,5.7]],['Habitación de atrás',3,[2.5,11.85,6.3],[1.0,13.7,5.4]]];
+LA.splice(5,0,['Baño de la habitación',1,[5.85,12.3,1.5],[5.5,14.3,.8]]);
+const LB=[...LA];LB.splice(4,2,['Apartaestudio: cuarto',1,[4.2,7.5,1.5],[5.5,9.6,.9]],['Apartaestudio: cocina',1,[4.75,10.15,1.5],[4.7,11.9,1.05]],['Apartaestudio: baño',1,[5.85,12.3,1.5],[5.5,14.3,.8]]);
+let LUG=LA,prop=false;
 let casa,modo='maq',t=0,play=true,piso=4,yaw=0,pit=0,pos=new THREE.Vector3(),pies=0,az=-.75,el=.5,dist=24,key={},lug=0,last=0,sucio=2;
 const quieto=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const cap=(a,b)=>{tit[0].textContent=a;tit[1].textContent=b};
@@ -56,21 +60,28 @@ let sl,pl;
 function barra(){const s=$('s'),x=s.scrollLeft;s.textContent='';
   if(modo==='tour'){pl=btn(play?'Pausa':'Seguir',false,()=>{play=!play;pl.textContent=play?'Pausa':'Seguir';if(t>=DUR-.1)t=0});sl=document.createElement('input');sl.type='range';sl.id='tiempo';sl.max=DUR;sl.step=.1;sl.value=t;sl.setAttribute('aria-label','Momento del recorrido');sl.oninput=()=>{t=+sl.value;sucio=2};s.append(pl,sl)}
   if(modo==='andar')LUG.forEach((l,i)=>s.append(btn(l[1]+'. '+l[0],i===lug,()=>ir(i))));
-  if(modo==='maq')[['Casa completa',4],['Piso 3',3],['Piso 2',2],['Piso 1',1]].forEach(([n,p])=>s.append(btn(n,p===piso,()=>{piso=p;maq()})));
+  if(modo==='maq')[['Casa completa',4],['Piso 3',3],['Piso 2',2],['Piso 1',1],['Apartaestudio',0]].forEach(([n,p])=>s.append(btn(n,p===piso,()=>{piso=p;maq()})));
   s.scrollLeft=x}
-const INFO={4:['Casa Calvo Sur','Tres pisos según los planos V3'],3:['Piso 3','Dos apartamentos'],2:['Piso 2','Alcobas, estudio y taller'],1:['Piso 1','Sala, cocina y habitación aparte']};
-function maq(){casa.ver(...(piso===4?[]:['SITE','L1',...(piso>1?['L2']:[]),...(piso>2?['L3']:[])]));cap(...INFO[piso]);if(piso<4){el=Math.max(el,.95)}else el=Math.min(el,.5);barra();sucio=2}
+const INFO={4:['Casa Calvo Sur','Tres pisos según los planos V3'],3:['Piso 3','Dos apartamentos'],2:['Piso 2','Alcobas, estudio y taller'],1:['Piso 1','Sala, cocina y habitación aparte'],0:['Apartaestudio','Planos V3: cuarto y baño']};
+const INFOB={1:['Piso 1','Propuesta: apartaestudio con cocina'],0:['Apartaestudio','Propuesta: cuarto, cocina y baño'],4:['Casa Calvo Sur','Propuesta: cambia el piso 1']};
+function maq(){casa.ver(...(piso===4?[]:['SITE','L1',...(piso>1?['L2']:[]),...(piso>2?['L3']:[])]));cap(...(prop&&INFOB[piso]||INFO[piso]));dist=piso===0?Math.min(dist,13):Math.max(dist,20);if(piso===0)el=Math.max(el,1.2);if(piso<4){el=Math.max(el,.95)}else el=Math.min(el,.5);barra();sucio=2}
 function pon(m){modo=m;document.querySelectorAll('#m button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));$('p').style.display=m==='andar'?'grid':'none';$('n').style.opacity=0;
   if(m==='andar'){casa.ver();ir(lug)}else if(m==='maq')maq();else barra();sucio=2}
 document.querySelectorAll('#m button').forEach(b=>b.onclick=()=>casa&&pon(b.dataset.m));
+let espera=false;
+document.querySelectorAll('#x button').forEach(b=>b.onclick=async()=>{const on=b.dataset.x==='1';if(!casa||espera||on===prop)return;espera=true;b.textContent=on?'Cargando…':b.textContent;
+  try{await casa.propuesta(on);prop=on;LUG=on?LB:LA;document.querySelectorAll('#x button').forEach(q=>q.setAttribute('aria-pressed',(q.dataset.x==='1')===on));
+    if(modo==='maq'){if(on&&piso>1)piso=0;maq()}else if(modo==='andar'){const i=lug;lug=i>5?i+(on?1:-1):i;if(i===4||i===5||i===6)lug=on?5:4;if(lug!==i||i===4)ir(lug);else barra()}}
+  catch(e){console.error(e);cap('No se pudo cargar la propuesta','Revisa la conexión y toca de nuevo')}
+  if(on)b.textContent='Mi propuesta';espera=false;sucio=2});
 const dd=new Map();let pin=0;
 v.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;v.setPointerCapture(e.pointerId);dd.set(e.pointerId,[e.clientX,e.clientY]);pin=0});
 v.addEventListener('pointermove',e=>{const a=dd.get(e.pointerId);if(!a)return;const dx=e.clientX-a[0],dy=e.clientY-a[1];dd.set(e.pointerId,[e.clientX,e.clientY]);sucio=2;
-  if(dd.size===2){const[p,q]=[...dd.values()],h=Math.hypot(p[0]-q[0],p[1]-q[1]);if(pin)dist=Math.min(45,Math.max(9,dist*pin/h));pin=h;return}
+  if(dd.size===2){const[p,q]=[...dd.values()],h=Math.hypot(p[0]-q[0],p[1]-q[1]);if(pin)dist=Math.min(45,Math.max(6,dist*pin/h));pin=h;return}
   if(modo==='maq'){az-=dx*.007;el=Math.min(1.5,Math.max(.12,el+dy*.006))}
   if(modo==='andar'){yaw+=dx*.0045;pit=Math.min(1.2,Math.max(-1.2,pit+dy*.0045))}});
 for(const n of['pointerup','pointercancel'])v.addEventListener(n,e=>{dd.delete(e.pointerId);pin=0});
-v.addEventListener('wheel',e=>{e.preventDefault();dist=Math.min(45,Math.max(9,dist*Math.exp(e.deltaY*.001)));sucio=2},{passive:false});
+v.addEventListener('wheel',e=>{e.preventDefault();dist=Math.min(45,Math.max(6,dist*Math.exp(e.deltaY*.001)));sucio=2},{passive:false});
 document.querySelectorAll('#p button').forEach(b=>{b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);key[b.dataset.k]=1};b.onpointerup=b.onpointercancel=()=>key[b.dataset.k]=0;b.oncontextmenu=e=>e.preventDefault()});
 const KM={ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'};
 addEventListener('keydown',e=>{if(e.target.type==='range')return;const k=KM[e.key]||e.key.toLowerCase();if('wasd'.includes(k)&&k.length===1){key[k]=1;if(modo==='andar')e.preventDefault()}});
@@ -87,9 +98,9 @@ const fovDe=(f)=>{const a=casa.camera.aspect;return a>=1.4?f:Math.min(92,2*Math.
 function lazo(n){const dt=Math.min(.05,(n-last)/1000);last=n;const c=casa.camera;
   if(modo==='tour'){if(play&&t<DUR){t+=dt;sucio=1;if(t>=DUR){play=false;pl.textContent='Repetir'}}if(sucio){const r=tourEn(casa,t);cap(r.titulo,r.sub);$('n').style.opacity=r.negro;if(sl)sl.value=t;c.fov=fovDe(c.fov)}}
   else if(modo==='andar'){paso(dt);if(sucio){c.position.copy(pos);c.rotation.set(pit,yaw,0,'YXZ');c.fov=fovDe(72)}}
-  else if(sucio){const o=P(3.4,5.5,piso===4?3:(piso-1)*2.4),d=dist*Math.max(1,.95/c.aspect);c.position.set(o.x+d*Math.cos(el)*Math.sin(az),o.y+d*Math.sin(el),o.z+d*Math.cos(el)*Math.cos(az));c.lookAt(o);c.fov=45}
+  else if(sucio){const o=piso===0?P(5,10.7,0):P(3.4,5.5,piso===4?3:(piso-1)*2.4),d=dist*Math.max(1,.95/c.aspect);c.position.set(o.x+d*Math.cos(el)*Math.sin(az),o.y+d*Math.sin(el),o.z+d*Math.cos(el)*Math.cos(az));c.lookAt(o);c.fov=45}
   if(sucio){c.updateProjectionMatrix();casa.render();sucio--}requestAnimationFrame(lazo)}
-try{casa=await crear($('k'),{alConteo:n=>{$('cp').value=Math.min(1,n/5.33e6)}});
+try{casa=await crear($('k'),{alConteo:n=>{$('cp').value=Math.min(1,n/2.49e6)}});
   tam();const ro=new ResizeObserver(tam);ro.observe(v);window.casa=casa;window.estado=()=>({pos:pos.toArray(),pies,yaw});$('c').hidden=true;pon('maq');requestAnimationFrame(lazo);
 }catch(e){console.error(e);$('cm').textContent='No se pudo abrir el 3D en este dispositivo. Prueba con otro navegador o recarga la página.';$('cp').hidden=true}
 </script></body></html>
