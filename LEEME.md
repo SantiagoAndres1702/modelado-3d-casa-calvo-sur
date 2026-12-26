@@ -13,7 +13,7 @@ Los planos V3 quedan intactos. La propuesta (parqueadero cerrado y techado, dep�
 ## Rehacer después de un cambio
 1. `pip install bpy numpy pyoidn opencv-python-headless pillow scipy`
 2. `python3 fuente/construir.py salida --bake 4096 24` (unos 10 min en 4 núcleos)
-3. `python3 fuente/luz.py salida/lm.npy visor/luz.jpg 88 dn`
+3. `python3 fuente/luz.py salida/lm.npy visor/luz.jpg 88 salida/casa.glb`
 4. Copiar `salida/datos.json` a `visor/` y guardar `salida/casa.glb` comprimido con gzip y en base64 dentro de `visor/casa.json` como `{"gz": "..."}`. Las texturas salen de `python3 fuente/texturas.py visor/tex`
 5. Video: `node fuente/capturar.js visor cuadros 1920 1080 24:0/1` y unir los cuadros con ffmpeg.
 
