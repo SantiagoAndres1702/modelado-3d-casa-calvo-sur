@@ -24,6 +24,6 @@ Los planos V3 quedan intactos. La propuesta (parqueadero cerrado y techado, dep�
 - Supuestos: placa de 15 cm, altura y antepecho de ventanas, ventanas hacia el vacío en el piso 3, muebles, cubierta plana y qué acabados actuales se conservan.
 
 ## Imágenes realistas
-`python3 fuente/foto.py MODELO fuente/auto visor/tex SALIDA.png VISTA ANCHO ALTO MUESTRAS` calcula una imagen con luz física (sol, cielo, vidrios y reflejos) desde la salida de `construir.py --propuesta`. Las vistas están al inicio del archivo y los resultados en `visor/fotos/`.
+`python3 fuente/foto.py MODELO fuente/auto visor/tex SALIDA.png VISTA ANCHO ALTO MUESTRAS` calcula una imagen con luz física (sol, cielo, vidrios y reflejos) desde la salida de `construir.py --propuesta`. Las vistas están al inicio del archivo y los resultados en `comparativo/fotos/`.
 
 El carro parte de un modelo libre con licencia Apache 2.0; ver `fuente/auto/ORIGEN.txt`.

@@ -22,23 +22,46 @@ export async function crear(canvas,{alConteo=()=>{},antialias=true,preserve=fals
     q.vertexShader=q.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vW;').replace('#include <project_vertex>','#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;');
     q.fragmentShader=q.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vW;uniform sampler2D tR;uniform mat4 mR;uniform float hR,gl;').replace('#include <opaque_fragment>',`if(abs(vW.y-hR)<.02){vec4 q=mR*vec4(vW,1.);vec3 rc=min(texture2D(tR,q.xy/q.w,1.3).rgb,vec3(2.));float f=pow(1.-abs(normalize(cameraPosition-vW).y),2.5);outgoingLight=mix(outgoingLight,rc,(.07+.5*f)*gl);}
 #include <opaque_fragment>`)};m.customProgramCacheKey=()=>'p'+g};
+  // brillo de muebles, metal, vidrio y azulejo: reflejan el espacio donde está la cámara
+  const BR={meson:[.05,1.2,.8],gabinete:[.03,2.6,.5],puerta:[.035,2.4,.55],nogal:[.03,3,.45],roble:[.03,3,.4],roblegris:[.03,3,.4],metal:[.55,1.6,1],acero:[.45,2,1],carro:[.06,.6,1],autot:[.06,.6,1],vidrio_osc:[.09,.3,1],faro:[.12,.5,1],negro:[.04,1.2,.8],blanco:[.035,1.8,.6],crema:[.03,2.6,.4],azblanco:[.045,1.2,.75],azgris:[.045,1.2,.75],azoscuro:[.045,1.2,.75],azbeige:[.045,1.2,.75],cenefa:[.045,1.4,.7],veteado:[.045,1.2,.7],marco:[.05,2,.6],marcob:[.05,2,.6],maceta:[.03,2.6,.4]};
+  const nada=new THREE.CubeTexture(),vacia=new THREE.Texture(),CR=new THREE.WebGLCubeRenderTarget(128,{type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter}),CC=new THREE.CubeCamera(.08,200,CR),E={eC:{value:nada}};let eK='',version=0;scene.add(CC);
+  {const c=document.createElement('canvas');c.width=c.height=1;nada.images=Array(6).fill(c);nada.needsUpdate=true;vacia.image=c;vacia.needsUpdate=true}
+  const refleja=(m,[f,l,s])=>{m.onBeforeCompile=q=>{Object.assign(q.uniforms,E);
+    q.vertexShader=q.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vW,vN;').replace('#include <project_vertex>','#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;vN=mat3(modelMatrix)*normal;');
+    q.fragmentShader=q.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vW,vN;uniform samplerCube eC;').replace('#include <opaque_fragment>',`{vec3 N=normalize(vN),V=normalize(vW-cameraPosition);if(dot(N,V)>0.)N=-N;vec3 e=min(textureLod(eC,reflect(V,N),${l.toFixed(2)}).rgb,vec3(4.));float F=${f.toFixed(3)}+${(1-f).toFixed(3)}*pow(1.-abs(dot(N,V)),5.)*${s.toFixed(2)};outgoingLight=mix(outgoingLight,e,F);}
+#include <opaque_fragment>`)};m.customProgramCacheKey=()=>'r'+[f,l,s]};
+  const entorno=()=>{const p=camera.position,d=p.x>-.1&&p.x<7.4&&-p.z>-3.4&&-p.z<14.9&&p.y<7.3,k=(d?[p.x,p.y,p.z].map(v=>Math.round(v/1.2)):'fuera')+'|'+version;
+    if(k===eK)return;eK=k;if(d)CC.position.copy(p);else CC.position.set(3.3,1.8,8);E.eC.value=nada;U.tR.value=vacia;U.hR.value=-99;cielo.position.copy(CC.position);CC.update(renderer,scene);cielo.position.copy(camera.position);U.tR.value=RT.texture;E.eC.value=CR.texture};
+  // hojas y pasto: se siembran sobre las copas y el césped, con la luz ya calculada de cada punto
+  const siembra=(n,M)=>{const L=[];n.traverse(o=>{if(o.isMesh&&(o.material===M.planta||o.material===M.cesped))L.push(o)});
+    for(const o of L){const pasto=o.material===M.cesped,g=o.geometry,x=g.index.array,A=g.attributes,T=[],v=[0,1,2].map(()=>new THREE.Vector3()),nn=new THREE.Vector3();let s=0,sd=7;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
+      for(let i=0;i<x.length;i+=3){v.forEach((q,j)=>q.fromBufferAttribute(A.position,x[i+j]));const e=v[1].clone().sub(v[0]).cross(v[2].clone().sub(v[0]));if(pasto&&e.y<e.length()*.9)continue;s+=e.length()/2;T.push([s,i])}
+      if(!s)continue;const N=Math.round(Math.min(pasto?14000:11000,s*(pasto?2600:1500))),lh=pasto?.055:Math.min(.13,Math.max(.07,Math.sqrt(s/N)*2.6)),h=new THREE.BufferGeometry();
+      h.setAttribute('position',new THREE.Float32BufferAttribute(pasto?[-.05,0,0,.05,0,0,0,1,.25]:[0,0,0,.27,.09,.45,0,0,.5,-.27,.09,.45,0,0,1],3));h.setIndex(pasto?[0,1,2]:[0,1,2,1,4,2,0,2,3,2,4,3]);
+      const uv=new Float32Array(N*2),m=new THREE.InstancedMesh(h,M[pasto?'brizna':'hoja'],N),w=new THREE.Matrix4(),d=new THREE.Vector3(),c=new THREE.Color(),q=new THREE.Quaternion(),z=new THREE.Vector3(0,0,1);
+      for(let k=0;k<N;k++){const a=r()*s;let i0=0,i1=T.length-1;while(i0<i1){const i=i0+i1>>1;if(T[i][0]<a)i0=i+1;else i1=i}const i=T[i0][1];let b=r(),e=r();if(b+e>1){b=1-b;e=1-e}d.set(0,0,0);nn.set(0,0,0);
+        [1-b-e,b,e].forEach((t,j)=>{const y=x[i+j];d.addScaledVector(v[0].fromBufferAttribute(A.position,y),t);nn.addScaledVector(v[0].fromBufferAttribute(A.normal,y),t);uv[2*k]+=t*A.uv1.getX(y);uv[2*k+1]+=t*A.uv1.getY(y)});
+        const ta=lh*(.6+.8*r());if(pasto)q.setFromAxisAngle(v[0].set(0,1,0),r()*6.28);else{nn.normalize();d.addScaledVector(nn,-.35*lh*r());nn.add(v[0].set(r()-.5,r()-.35,r()-.5).multiplyScalar(1.9)).normalize();q.setFromUnitVectors(z,nn)}
+        m.setMatrixAt(k,w.compose(d,q,v[1].set(ta,ta,ta)));const lu=(pasto?.6:.5+.3*nn.y)+.6*r();m.setColorAt(k,c.setRGB(lu*(.8+.5*r()),lu,lu*(.7+.3*r())))}
+      h.setAttribute('uv1',new THREE.InstancedBufferAttribute(uv,2));m.frustumCulled=false;o.add(m)}
+    if(L.length)M.planta.color.copy(M.hoja.color).multiplyScalar(.4)};
   const espejo=()=>{const c=camera,h=[0,2.4,4.8].find(h=>c.position.y-h>.3&&c.position.y-h<2.3);const p=c.position,dentro=p.x>-.1&&p.x<7.4&&-p.z>-3.4&&-p.z<14.9;
     if(h===undefined||!dentro){U.hR.value=-99;return}
     U.hR.value=-99;const f=new THREE.Vector3(0,0,-1).applyQuaternion(c.quaternion),u=new THREE.Vector3(0,1,0).applyQuaternion(c.quaternion);
     vc.fov=c.fov;vc.aspect=c.aspect;vc.near=c.near;vc.far=c.far;vc.updateProjectionMatrix();vc.position.set(p.x,2*h-p.y,p.z);vc.up.set(u.x,-u.y,u.z);vc.lookAt(p.x+f.x,2*h-p.y-f.y,p.z+f.z);vc.updateMatrixWorld();
     U.mR.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(vc.projectionMatrix).multiply(vc.matrixWorldInverse);
-    clip.constant=-(h+.01);renderer.clippingPlanes=[clip];renderer.setRenderTarget(RT);renderer.clear();renderer.render(scene,vc);renderer.setRenderTarget(null);renderer.clippingPlanes=[];U.hR.value=h};
+    U.tR.value=vacia;clip.constant=-(h+.01);renderer.clippingPlanes=[clip];renderer.setRenderTarget(RT);renderer.clear();renderer.render(scene,vc);renderer.setRenderTarget(null);renderer.clippingPlanes=[];U.tR.value=RT.texture;U.hR.value=h};
   const mats=(D,lm)=>{const M={};for(const[k,[c,t,,propio,brillo]]of Object.entries(D.mat)){
     const m=new THREE.MeshBasicMaterial({map:t?T[t]:null,lightMap:lm,lightMapIntensity:LMK*Math.PI});
     if(propio)m.color.setRGB(1,1,1);else m.color.setRGB(...c.map(v=>v*(t?1.2:1)));
     if(k==='lampara'){m.lightMap=null;m.color.setRGB(3,2.7,2.2)} if(k==='corte'){m.lightMap=null;m.color.setRGB(.03,.05,.07)}
-    if(k==='cortina')m.side=THREE.DoubleSide;if(brillo)pulido(m,brillo);M[k]=m}return M};M=mats(D,lm);
+    if(k==='cortina')m.side=THREE.DoubleSide;if(brillo)pulido(m,brillo);else if(BR[k])refleja(m,BR[k]);M[k]=m}for(const[a,b]of[['hoja','planta'],['brizna','cesped']])M[a]=new THREE.MeshBasicMaterial({color:new THREE.Color(...D.mat[b][0]).multiplyScalar(1.2),lightMap:lm,lightMapIntensity:LMK*Math.PI,side:THREE.DoubleSide});return M};M=mats(D,lm);
   const abre=async glb=>(await new GLTFLoader().parseAsync(await new Response(new Blob([Uint8Array.from(atob(glb.gz),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),'')).scene,G={},pinta=(n,M)=>n.traverse(o=>{if(o.isMesh)o.material=M[o.material.name]||M.muro});
   const sc0=await abre(glb);
-  for(const n of[...sc0.children]){G[n.name]=new THREE.Group();G[n.name].add(n);scene.add(G[n.name]);pinta(n,M)}
-  const vid=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,
-    vertexShader:'varying vec3 n,v;void main(){vec4 p=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-p.xyz;gl_Position=projectionMatrix*p;}',
-    fragmentShader:'varying vec3 n,v;void main(){float f=pow(1.-abs(dot(normalize(n),normalize(v))),3.);gl_FragColor=vec4(mix(vec3(.45,.62,.72),vec3(.85,.93,1.),f),.10+.5*f);}'});
+  for(const n of[...sc0.children]){G[n.name]=new THREE.Group();G[n.name].add(n);scene.add(G[n.name]);pinta(n,M)}for(const k in G)siembra(G[k],M);
+  const vid=new THREE.ShaderMaterial({uniforms:E,transparent:true,depthWrite:false,side:THREE.DoubleSide,
+    vertexShader:'varying vec3 n,v;void main(){vec4 p=modelMatrix*vec4(position,1.);n=normal;v=p.xyz-cameraPosition;gl_Position=projectionMatrix*viewMatrix*p;}',
+    fragmentShader:'uniform samplerCube eC;varying vec3 n,v;void main(){vec3 N=normalize(n),V=normalize(v);if(dot(N,V)>0.)N=-N;float f=.08+.8*pow(1.-abs(dot(N,V)),4.);vec3 e=min(textureLod(eC,reflect(V,N),.5).rgb,vec3(3.));gl_FragColor=vec4(mix(vec3(.42,.56,.60),e,f/(f+.05)),f+.05);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
   const vidrios=(D,en)=>{for(const[l,q]of D.glass){if(!en(l))continue;const b=new THREE.BufferGeometry().setFromPoints(q.map(p=>P(...p)));b.setIndex([0,1,2,0,2,3]);b.computeVertexNormals();en(l).add(new THREE.Mesh(b,vid))}};
   // velos: tela blanca translúcida con pliegues
   const velo=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,vertexShader:'varying vec2 q;void main(){q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -55,12 +78,12 @@ export async function crear(canvas,{alConteo=()=>{},antialias=true,preserve=fals
   // propuesta: otra version de los pisos que cambian, se alterna con la original
   const Ga={},Gb={};let Db;const api={propuesta:async on=>{
     if(on&&!Db){const[d,g,l]=await Promise.all([get('propuesta/datos.json','json'),get('propuesta/casa.json','json'),get('propuesta/luz.jpg','blob')]);const m=mats(d,await luz(l));
-      for(const n of[...(await abre(g)).children]){const b=new THREE.Group();b.add(n);pinta(n,m);b.visible=false;scene.add(b);Gb[n.name]=b;Ga[n.name]=G[n.name]}
+      for(const n of[...(await abre(g)).children]){const b=new THREE.Group();b.add(n);pinta(n,m);siembra(b,m);b.visible=false;scene.add(b);Gb[n.name]=b;Ga[n.name]=G[n.name]}
       pone(d,l=>Gb[l===3?'ROOF':'L'+(l+1)]);
       const opal=o=>new THREE.MeshBasicMaterial({color:new THREE.Color(.80,.84,.85),transparent:o<1,opacity:o,side:THREE.DoubleSide});
       const sat=new THREE.ShaderMaterial({vertexShader:'varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',fragmentShader:'varying vec3 p;void main(){vec3 d=normalize(p-cameraPosition);float s=smoothstep(.0,1.9,p.y),b=smoothstep(.25,.8,sin((p.x+p.y*.55-d.x*2.)*1.7)*.5+.5);gl_FragColor=vec4(mix(vec3(.44,.54,.56),vec3(.62,.73,.76),s)+.05*b,1.);}'});const op={L1:opal(1),TECHO:opal(.88)};for(const[k,q]of d.opal){const b=new THREE.BufferGeometry().setFromPoints(q.map(p=>P(...p)));b.setIndex([0,1,2,0,2,3]);const m=new THREE.Mesh(b,op[k]);m.renderOrder=1;Gb[k].add(m);if(k==='L1'){m.material=m.material.clone();m.material.side=THREE.BackSide;Gb[k].add(new THREE.Mesh(b,sat))}}Db=d}
-    if(!Db)return;for(const k in Gb){const v=G[k].visible;G[k].visible=false;G[k]=on?Gb[k]:Ga[k];G[k].visible=v}api.solidos=on?Db.solid:D.solid}};
-  return Object.assign(api,{renderer,scene,camera,G,ver,mirar,solidos:D.solid,render:()=>{cielo.position.copy(camera.position);{const p=camera.position,h=p.x>-.1&&p.x<7.4&&p.y<7.2?Math.min(1,Math.max(0,(-p.z+1.6)/2.4))*(-p.z<15?1:0):0;renderer.toneMappingExposure=.8+.5*h}espejo();renderer.render(scene,camera)}})
+    if(!Db)return;for(const k in Gb){const v=G[k].visible;G[k].visible=false;G[k]=on?Gb[k]:Ga[k];G[k].visible=v}version++;api.solidos=on?Db.solid:D.solid}};
+  return Object.assign(api,{renderer,scene,camera,G,ver,mirar,solidos:D.solid,render:()=>{cielo.position.copy(camera.position);{const p=camera.position,h=p.x>-.1&&p.x<7.4&&p.y<7.2?Math.min(1,Math.max(0,(-p.z+1.6)/2.4))*(-p.z<15?1:0):0;renderer.toneMappingExposure=.8+.5*h}entorno();espejo();renderer.render(scene,camera)}})
 }
 // ---- recorrido: cada tramo [titulo, piso, segundos, [ [t 0..1, posicion, punto que mira] ... ], opciones]
 const A=2.4,B=4.8,e=1.5;
