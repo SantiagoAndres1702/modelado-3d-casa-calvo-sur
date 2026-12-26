@@ -79,7 +79,7 @@ def satin(n,rug,mezcla,blanco=0):  # vidrio satinado: difunde lo que hay detras
     if blanco:
         d=nt.nodes.new('ShaderNodeBsdfDiffuse'); d.inputs[0].default_value=(.86,.92,.92,1); m3=nt.nodes.new('ShaderNodeMixShader'); m3.inputs[0].default_value=blanco; nt.links.new(mx.outputs[0],m3.inputs[1]); nt.links.new(d.outputs[0],m3.inputs[2]); nt.links.new(m3.outputs[0],o.inputs[0])
     return m
-sat=satin('satinado',.45,.45,.16); opa=satin('opalino',.5,.6)
+sat=satin('satinado',.45,.45,.16 if dentro else .42); opa=satin('opalino',.5,.6)
 vel,nt,b=mat('velo_real'); t=nt.nodes.new('ShaderNodeBsdfTranslucent'); t.inputs[0].default_value=(.92,.92,.9,1); tr=nt.nodes.new('ShaderNodeBsdfTransparent'); a1=nt.nodes.new('ShaderNodeMixShader'); a1.inputs[0].default_value=.5; a2=nt.nodes.new('ShaderNodeMixShader'); a2.inputs[0].default_value=.38
 b.inputs['Base Color'].default_value=(.92,.92,.9,1); b.inputs['Roughness'].default_value=1; nt.links.new(b.outputs[0],a1.inputs[1]); nt.links.new(t.outputs[0],a1.inputs[2]); nt.links.new(a1.outputs[0],a2.inputs[1]); nt.links.new(tr.outputs[0],a2.inputs[2]); nt.links.new(a2.outputs[0],nt.nodes['Material Output'].inputs[0])
 def obj(n,vs,fs,m,suave=False):

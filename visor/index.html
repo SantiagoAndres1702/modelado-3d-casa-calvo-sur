@@ -11,7 +11,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#bcd3e6;color:var(--in
 #app{height:100%;display:grid;grid-template-rows:minmax(0,1fr) auto}
 #v{position:relative;overflow:hidden;touch-action:none}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-#t{position:absolute;left:16px;top:16px;right:16px;pointer-events:none}
+#t{z-index:1;position:absolute;left:16px;top:16px;right:16px;pointer-events:none}
 #t b{display:inline-block;background:var(--paper);font-size:22px;font-weight:800;line-height:1.1;padding:9px 13px 6px}
 #t span{display:table;background:var(--brick);color:#fff;font-size:15px;padding:5px 13px 3px}
 #n{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
