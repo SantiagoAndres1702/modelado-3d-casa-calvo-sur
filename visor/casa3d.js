@@ -52,10 +52,12 @@ export async function crear(canvas,{alConteo=()=>{},antialias=true,preserve=fals
     void main(){vec3 d=normalize(p);float e=max(d.y,0.);vec3 c=mix(vec3(.80,.88,.94),vec3(.27,.50,.78),pow(e,.55));vec2 q=d.xz/(e+.18)*1.6;float w=n(q)*.55+n(q*2.1)*.28+n(q*4.3)*.17;c=mix(c,vec3(.98),smoothstep(.38,.72,w)*smoothstep(.0,.2,e)*.85);gl_FragColor=vec4(c,1.);}`}));cielo.renderOrder=-1;scene.add(cielo);
   const ver=(...on)=>{for(const k in G)G[k].visible=on.length===0||on.includes(k)};
   const mirar=(p,t,fov)=>{camera.position.copy(P(...p));camera.lookAt(P(...t));if(fov&&camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}};
-  // propuesta: otra version del piso 1 que se alterna con la original
-  const L1a=G.L1;let L1b,Db;const api={propuesta:async on=>{
-    if(on&&!L1b){const[d,g,l]=await Promise.all([get('propuesta/datos.json','json'),get('propuesta/casa.json','json'),get('propuesta/luz.jpg','blob')]);const m=mats(d,await luz(l)),n=(await abre(g)).children[0],b=new THREE.Group();b.add(n);pinta(n,m);pone(d,l=>l===0?b:null);b.visible=false;scene.add(b);Db=d;L1b=b}
-    const v=G.L1.visible;G.L1.visible=false;G.L1=on?L1b:L1a;G.L1.visible=v;api.solidos=on?Db.solid:D.solid}};
+  // propuesta: otra version de los pisos que cambian, se alterna con la original
+  const Ga={},Gb={};let Db;const api={propuesta:async on=>{
+    if(on&&!Db){const[d,g,l]=await Promise.all([get('propuesta/datos.json','json'),get('propuesta/casa.json','json'),get('propuesta/luz.jpg','blob')]);const m=mats(d,await luz(l));
+      for(const n of[...(await abre(g)).children]){const b=new THREE.Group();b.add(n);pinta(n,m);b.visible=false;scene.add(b);Gb[n.name]=b;Ga[n.name]=G[n.name]}
+      pone(d,l=>Gb[l===3?'ROOF':'L'+(l+1)]);Db=d}
+    if(!Db)return;for(const k in Gb){const v=G[k].visible;G[k].visible=false;G[k]=on?Gb[k]:Ga[k];G[k].visible=v}api.solidos=on?Db.solid:D.solid}};
   return Object.assign(api,{renderer,scene,camera,G,ver,mirar,solidos:D.solid,render:()=>{cielo.position.copy(camera.position);{const p=camera.position,h=p.x>-.1&&p.x<7.4&&p.y<7.2?Math.min(1,Math.max(0,(-p.z+1.6)/2.4))*(-p.z<15?1:0):0;renderer.toneMappingExposure=.8+.5*h}espejo();renderer.render(scene,camera)}})
 }
 // ---- recorrido: cada tramo [titulo, piso, segundos, [ [t 0..1, posicion, punto que mira] ... ], opciones]

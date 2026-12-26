@@ -50,6 +50,7 @@ const LA=[ // nombre, piso, posición, punto que mira
 ['Sala comedor del frente',3,[4.0,3.4,6.3],[6.3,1.7,5.6]],['Cocina del frente',3,[2.6,2.6,6.3],[1.2,-.3,5.7]],['Habitación 2',3,[1.8,4.4,6.3],[.4,5.9,5.3]],['Habitación 1',3,[3.05,9.1,6.3],[1.4,10.6,5.5]],['Sala comedor de atrás',3,[4.8,8.3,6.3],[6.4,10.6,5.7]],['Habitación de atrás',3,[2.5,11.85,6.3],[1.0,13.7,5.4]]];
 LA.splice(5,0,['Baño de la habitación',1,[5.85,12.3,1.5],[5.5,14.3,.8]]);
 const LB=[...LA];LB.splice(4,2,['Apartaestudio: cuarto',1,[4.2,7.5,1.5],[5.5,9.6,.9]],['Apartaestudio: cocina',1,[4.75,10.15,1.5],[4.7,11.9,1.05]],['Apartaestudio: baño',1,[5.85,12.3,1.5],[5.5,14.3,.8]]);
+LB.splice(LB.findIndex(l=>l[0]==='Habitación 2'),2,['Cuarto 1',3,[2.15,4.15,6.3],[.6,2.5,5.4]],['Cuarto 2',3,[2.15,5.0,6.3],[.6,6.6,5.4]],['Baño social',3,[2.3,8.5,6.3],[1.6,7.2,5.6]],['Cuarto principal',3,[3.1,9.15,6.3],[1.4,10.9,5.5]],['Baño principal',3,[.6,8.8,6.3],[.9,7.2,5.6]]);
 let LUG=LA,prop=false;
 let casa,modo='maq',t=0,play=true,piso=4,yaw=0,pit=0,pos=new THREE.Vector3(),pies=0,az=-.75,el=.5,dist=24,key={},lug=0,last=0,sucio=2;
 const quieto=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -63,7 +64,7 @@ function barra(){const s=$('s'),x=s.scrollLeft;s.textContent='';
   if(modo==='maq')[['Casa completa',4],['Piso 3',3],['Piso 2',2],['Piso 1',1],['Apartaestudio',0]].forEach(([n,p])=>s.append(btn(n,p===piso,()=>{piso=p;maq()})));
   s.scrollLeft=x}
 const INFO={4:['Casa Calvo Sur','Tres pisos según los planos V3'],3:['Piso 3','Dos apartamentos'],2:['Piso 2','Alcobas, estudio y taller'],1:['Piso 1','Sala, cocina y habitación aparte'],0:['Apartaestudio','Planos V3: cuarto y baño']};
-const INFOB={1:['Piso 1','Propuesta: apartaestudio con cocina'],0:['Apartaestudio','Propuesta: cuarto, cocina y baño'],4:['Casa Calvo Sur','Propuesta: cambia el piso 1']};
+const INFOB={1:['Piso 1','Propuesta: apartaestudio con cocina'],0:['Apartaestudio','Propuesta: cuarto, cocina y baño'],3:['Piso 3','Propuesta: tres cuartos y dos baños al frente'],4:['Casa Calvo Sur','Propuesta: cambian los pisos 1 y 3']};
 function maq(){casa.ver(...(piso===4?[]:['SITE','L1',...(piso>1?['L2']:[]),...(piso>2?['L3']:[])]));cap(...(prop&&INFOB[piso]||INFO[piso]));dist=piso===0?Math.min(dist,13):Math.max(dist,20);if(piso===0)el=Math.max(el,1.2);if(piso<4){el=Math.max(el,.95)}else el=Math.min(el,.5);barra();sucio=2}
 function pon(m){modo=m;document.querySelectorAll('#m button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));$('p').style.display=m==='andar'?'grid':'none';$('n').style.opacity=0;
   if(m==='andar'){casa.ver();ir(lug)}else if(m==='maq')maq();else barra();sucio=2}
@@ -71,7 +72,7 @@ document.querySelectorAll('#m button').forEach(b=>b.onclick=()=>casa&&pon(b.data
 let espera=false;
 document.querySelectorAll('#x button').forEach(b=>b.onclick=async()=>{const on=b.dataset.x==='1';if(!casa||espera||on===prop)return;espera=true;b.textContent=on?'Cargando…':b.textContent;
   try{await casa.propuesta(on);prop=on;LUG=on?LB:LA;document.querySelectorAll('#x button').forEach(q=>q.setAttribute('aria-pressed',(q.dataset.x==='1')===on));
-    if(modo==='maq'){if(on&&piso>1)piso=0;maq()}else if(modo==='andar'){const i=lug;lug=i>5?i+(on?1:-1):i;if(i===4||i===5||i===6)lug=on?5:4;if(lug!==i||i===4)ir(lug);else barra()}}
+    if(modo==='maq'){if(on&&(piso===4||piso===2))piso=3;maq()}else if(modo==='andar'){const o=(on?LA:LB)[lug];if(LUG.includes(o)){lug=LUG.indexOf(o);barra()}else{const d=l=>l[1]!==o[1]?99:Math.hypot(l[2][0]-o[2][0],l[2][1]-o[2][1]);ir(LUG.reduce((m,l,i)=>d(l)<d(LUG[m])?i:m,0))}}}
   catch(e){console.error(e);cap('No se pudo cargar la propuesta','Revisa la conexión y toca de nuevo')}
   if(on)b.textContent='Mi propuesta';espera=false;sucio=2});
 const dd=new Map();let pin=0;
@@ -96,7 +97,7 @@ function paso(dt){const f=(key.w?1:0)-(key.s?1:0),l=(key.d?1:0)-(key.a?1:0);
 function tam(){const w=v.clientWidth,h=v.clientHeight;casa.renderer.setPixelRatio(Math.min(devicePixelRatio,2));casa.renderer.setSize(w,h,false);casa.camera.aspect=w/h;sucio=2}
 const fovDe=(f)=>{const a=casa.camera.aspect;return a>=1.4?f:Math.min(92,2*Math.atan(Math.tan(f*Math.PI/360)*Math.min(1.9,1.4/a))*180/Math.PI)};
 function lazo(n){const dt=Math.min(.05,(n-last)/1000);last=n;const c=casa.camera;
-  if(modo==='tour'){if(play&&t<DUR){t+=dt;sucio=1;if(t>=DUR){play=false;pl.textContent='Repetir'}}if(sucio){const r=tourEn(casa,t);cap(r.titulo,r.sub);$('n').style.opacity=r.negro;if(sl)sl.value=t;c.fov=fovDe(c.fov)}}
+  if(modo==='tour'){if(play&&t<DUR){t+=dt;sucio=1;if(t>=DUR){play=false;pl.textContent='Repetir'}}if(sucio){const r=tourEn(casa,t);cap(r.titulo,prop?r.sub.replace('Según los planos V3','Propuesta').replace('Boceto','Propuesta'):r.sub);$('n').style.opacity=r.negro;if(sl)sl.value=t;c.fov=fovDe(c.fov)}}
   else if(modo==='andar'){paso(dt);if(sucio){c.position.copy(pos);c.rotation.set(pit,yaw,0,'YXZ');c.fov=fovDe(72)}}
   else if(sucio){const o=piso===0?P(5,10.7,0):P(3.4,5.5,piso===4?3:(piso-1)*2.4),d=dist*Math.max(1,.95/c.aspect);c.position.set(o.x+d*Math.cos(el)*Math.sin(az),o.y+d*Math.sin(el),o.z+d*Math.cos(el)*Math.cos(az));c.lookAt(o);c.fov=45}
   if(sucio){c.updateProjectionMatrix();casa.render();sucio--}requestAnimationFrame(lazo)}
