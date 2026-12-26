@@ -45,18 +45,20 @@ export async function crear(canvas,{alConteo=()=>{},antialias=true,preserve=fals
     fragmentShader:'varying vec2 q;void main(){float w=.5+.5*sin(q.x*52.+sin(q.x*9.)*2.);float b=smoothstep(.75,1.,sin(q.y*26.));gl_FragColor=vec4(vec3(.90+.08*w),.42+.2*w+.12*b);}'});
   const velos=(D,en)=>{for(const[l,a,b,c,z0,z1,eje]of D.velo){if(!en(l))continue;const g=new THREE.BufferGeometry(),v=[],uv=[],ix=[],n=Math.ceil((b-a)*24);for(let i=0;i<=n;i++){const u=a+(b-a)*i/n,o=c+.02*Math.sin((u-a)*52);for(const z of[z0,z1]){const p=eje==='x'?P(u,o,z):P(o,u,z);v.push(p.x,p.y,p.z);uv.push(u-a,z-z0)}if(i<n)ix.push(2*i,2*i+2,2*i+1,2*i+1,2*i+2,2*i+3)}
     g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);const m=new THREE.Mesh(g,velo);m.renderOrder=2;en(l).add(m)}};
-  const pone=(D,en)=>{vidrios(D,en);velos(D,en)};pone(D,l=>G['L'+(l+1)]);
+  const pone=(D,en)=>{vidrios(D,en);velos(D,en)};pone(D,l=>G['L'+(l+1)]);G.TECHO=new THREE.Group();scene.add(G.TECHO);
   const cielo=new THREE.Mesh(new THREE.SphereGeometry(100,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,
     vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:`varying vec3 p;float h(vec2 q){return fract(sin(dot(q,vec2(12.98,78.23)))*43758.5);}float n(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
     void main(){vec3 d=normalize(p);float e=max(d.y,0.);vec3 c=mix(vec3(.80,.88,.94),vec3(.27,.50,.78),pow(e,.55));vec2 q=d.xz/(e+.18)*1.6;float w=n(q)*.55+n(q*2.1)*.28+n(q*4.3)*.17;c=mix(c,vec3(.98),smoothstep(.38,.72,w)*smoothstep(.0,.2,e)*.85);gl_FragColor=vec4(c,1.);}`}));cielo.renderOrder=-1;scene.add(cielo);
-  const ver=(...on)=>{for(const k in G)G[k].visible=on.length===0||on.includes(k)};
+  const ver=(...on)=>{for(const k in G)G[k].visible=on.length===0||on.includes(k)||(k==='TECHO'&&on.includes('L2'))};
   const mirar=(p,t,fov)=>{camera.position.copy(P(...p));camera.lookAt(P(...t));if(fov&&camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}};
   // propuesta: otra version de los pisos que cambian, se alterna con la original
   const Ga={},Gb={};let Db;const api={propuesta:async on=>{
     if(on&&!Db){const[d,g,l]=await Promise.all([get('propuesta/datos.json','json'),get('propuesta/casa.json','json'),get('propuesta/luz.jpg','blob')]);const m=mats(d,await luz(l));
       for(const n of[...(await abre(g)).children]){const b=new THREE.Group();b.add(n);pinta(n,m);b.visible=false;scene.add(b);Gb[n.name]=b;Ga[n.name]=G[n.name]}
-      pone(d,l=>Gb[l===3?'ROOF':'L'+(l+1)]);Db=d}
+      pone(d,l=>Gb[l===3?'ROOF':'L'+(l+1)]);
+      const opal=o=>new THREE.MeshBasicMaterial({color:new THREE.Color(.80,.84,.85),transparent:o<1,opacity:o,side:THREE.DoubleSide});
+      const op={L1:opal(1),TECHO:opal(.88)};for(const[k,q]of d.opal){const b=new THREE.BufferGeometry().setFromPoints(q.map(p=>P(...p)));b.setIndex([0,1,2,0,2,3]);const m=new THREE.Mesh(b,op[k]);m.renderOrder=1;Gb[k].add(m)}Db=d}
     if(!Db)return;for(const k in Gb){const v=G[k].visible;G[k].visible=false;G[k]=on?Gb[k]:Ga[k];G[k].visible=v}api.solidos=on?Db.solid:D.solid}};
   return Object.assign(api,{renderer,scene,camera,G,ver,mirar,solidos:D.solid,render:()=>{cielo.position.copy(camera.position);{const p=camera.position,h=p.x>-.1&&p.x<7.4&&p.y<7.2?Math.min(1,Math.max(0,(-p.z+1.6)/2.4))*(-p.z<15?1:0):0;renderer.toneMappingExposure=.8+.5*h}espejo();renderer.render(scene,camera)}})
 }

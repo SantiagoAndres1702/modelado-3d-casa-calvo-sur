@@ -1,6 +1,6 @@
 """Casa Calvo Sur V3: levanta el modelo 3D desde las coordenadas de los DWG (metros).
 Uso: python3 construir.py SALIDA [--propuesta] [--bake TAM MUESTRAS]
---propuesta: apartaestudio del piso 1 (cuarto, cocina y baño) y apartamento del frente del piso 3 (tres cuartos y dos baños).
+--propuesta: parqueadero cerrado y techado, depósitos y moto en el piso 1, apartaestudio del piso 1 (cuarto, cocina y baño) y apartamento del frente del piso 3 (tres cuartos y dos baños).
 Solo exporta y hornea lo que cambia: piso 1, piso 3 y cubierta."""
 import bpy, bmesh, sys, math, numpy as np, os
 from mathutils import Matrix, Vector
@@ -79,7 +79,7 @@ PARAP=[(0,-.87,7.3,-.75),(0,-.75,.12,14.85),(7.18,-.75,7.3,11.48),(6.58,11.48,6.
 # ---------- rejilla de sólidos: sólo caras visibles, sin caras solapadas
 sol=[(a[1:5],a[5],a[6]) for a in WALL]
 allb=[(x0,y0,x1,y1,a,b) for (x0,y0,x1,y1),a,b in sol]
-extra=[(*p,P,P+.55) for p in PARAP]+[(0,-3.45,.3,0,0,2.0),(6.25,-3.45,6.55,0,0,2.0),(.3,-3.45,.55,-3.25,0,2.0),(1.35,-3.45,1.8,-3.25,0,2.0),(.55,-3.45,1.35,-3.25,0,.75),(.55,-3.45,1.35,-3.25,1.6,2.0),(1.5,-3.45,1.8,-3.25,2.0,2.2),(1.8,-3.45,6.55,-3.25,2.02,2.2)]
+extra=[(*p,P,P+.55) for p in PARAP]+([(0,-3.45,.3,0,0,2.2),(6.25,-3.45,6.55,0,0,2.2)] if PROP else [(0,-3.45,.3,0,0,2.0),(6.25,-3.45,6.55,0,0,2.0),(.3,-3.45,.55,-3.25,0,2.0),(1.35,-3.45,1.8,-3.25,0,2.0),(.55,-3.45,1.35,-3.25,0,.75),(.55,-3.45,1.35,-3.25,1.6,2.0),(1.5,-3.45,1.8,-3.25,2.0,2.2),(1.8,-3.45,6.55,-3.25,2.02,2.2)])
 everything=allb+SLAB+VOID+HOLE+extra+[(z[1],z[2],z[3],z[4],z[0]*N,z[0]*N+T) for z in ZONE]
 q=lambda v:round(v,3)
 X,Y,Z=[np.array(sorted({q(b[i]) for b in everything}|{q(b[j]) for b in everything}|s)) for i,j,s in((0,2,{-1,8}),(1,3,{-5,16}),(4,5,{-1,9}|{round(l*N+d,3) for l in range(3) for d in(.09,1.0,1.12,1.25,1.45)}))]
@@ -106,7 +106,7 @@ MAT={ # nombre:(color lineal, textura, metros por repeticion, textura con color 
 'carro':(L_(198,200,203),None,1),'llanta':((.02,.02,.02),None,1),'faro':(L_(190,24,20),None,1),'vidrio_osc':((.03,.04,.05),None,1),'arte':(L_(64,72,78),'marmol',1.6),'linea':(L_(214,170,40),None,1),'lampara':((1,.98,.95),None,1)}
 MAT={k:(v[0],*((None,1) if len(v)<3 else v[1:3]),*(v[3:] or (0,)),*((0,) if len(v)<5 else ()))[:5] for k,v in MAT.items()}
 names=list(MAT); mi={n:i for i,n in enumerate(names)}
-G={g:bmesh.new() for g in('L1','L2','L3','ROOF','SITE','VEC')}
+G={g:bmesh.new() for g in('L1','L2','L3','ROOF','SITE','VEC')+(('TECHO',) if PROP else ())}
 def lvl(z): return 'SITE' if z<-.16 else 'L1' if z<T-.001 else 'L2' if z<N+T-.001 else 'L3' if z<2*N+T-.001 else 'ROOF'
 def quad(g,vs,m):
     b=G[g]; f=b.faces.new([b.verts.new(v) for v in vs]); f.material_index=mi[m]; return f
@@ -173,6 +173,8 @@ for l in range(3): # tapa oscura del corte de muros para la vista maqueta
     greedy(K,lambda _,i,i1,j,j1:quad(f'L{l+1}',[(X[i],Y[j],l*N+T),(X[i1],Y[j],l*N+T),(X[i1],Y[j1],l*N+T),(X[i],Y[j1],l*N+T)],'corte'))
 # ---------- piezas sueltas
 GL=[]  # vidrios
+OPAL=[]  # laminas opalinas: dejan pasar luz pero no la vista (grupo, 4 puntos)
+SOLX=[]  # obstaculos extra al caminar
 class Pl:
     def __init__(s,g,x,y,z=0,r=0): s.g=g; s.M=Matrix.Translation((x,y,z))@Matrix.Rotation(math.radians(r),4,'Z')
     def box(s,m,x,y,z,a,b,c,bev=0):
@@ -369,8 +371,8 @@ else:
     p.box('roblegris',3.82,10.62,.98,.36,.74,.04); p.box('roblegris',3.82,10.62,.5,.05,.74,.48); stool('L1',4.34,10.99,0)
 
 wc('L1',5.33,13.68,0,-90,'negro'); sink('L1',5.13,13.16,0,-90,.48,.38,'negro'); shower('L1',6.24,14.54,0,180,1.12,.58)
-plant('L1',4.1,3.9,0,1.1); W['L1'].box('nogal',3.83,1.2,.42,.35,1.4,.06); W['L1'].box('nogal',3.83,1.25,0,.33,.05,.42); W['L1'].box('nogal',3.83,2.5,0,.33,.05,.42)
-W['L1'].box('metal',3.83,.02,1.95,2.4,.16,.14)
+if not PROP: plant('L1',4.1,3.9,0,1.1); W['L1'].box('nogal',3.83,1.2,.42,.35,1.4,.06); W['L1'].box('nogal',3.83,1.25,0,.33,.05,.42); W['L1'].box('nogal',3.83,2.5,0,.33,.05,.42)
+if not PROP: W['L1'].box('metal',3.83,.02,1.95,2.4,.16,.14)
 # piso 2
 z=N
 bed('L2',1.35,1.95,z,-0,1.4,1.9,'azul') if 0 else bed('L2',.33+1.9,1.2,z,90,1.4,1.9,'azul'); W['L2'].box('nogal',.33,2.0,z,.4,.4,.5); closet('L2',.31,3.5,2.05,4.07,z,2.24,3,m='crema'); nicho('L2',.29,1.7,3.1,.95+N,1.85+N,1,'blanco'); rug('L2',1.2,.3,2.9,2.3,z); tv('L2',3.47,1.2,z,90,.9)
@@ -428,35 +430,36 @@ def tejas(g,x0,x1,y0,y1,z0,z1,paso=.19,m='teja',r0=.085):
         t=bmesh.new(); bmesh.ops.create_cone(t,cap_ends=True,segments=10,radius1=r0,radius2=r0*1.12,depth=L+.02); bmesh.ops.transform(t,matrix=Matrix.Translation((x0+(i+.5)*(x1-x0)/k,(y0+y1)/2,(z0+z1)/2))@R,verts=t.verts); W[g].add(t,m)
     W[g].bar(m,(x0,y0,z0-.02),(x1,y0,z0-.02),.03)
 def copete(g,x0,x1,yc,z,m='teja'): tejas(g,x0,x1,yc,yc-.34,z+.13,z+.0,m=m); tejas(g,x0,x1,yc,yc+.34,z+.13,z+.0,m=m)
-copete('L1',0,1.5,-3.35,2.02); copete('L1',1.45,6.6,-3.35,2.24)
+if not PROP: copete('L1',0,1.5,-3.35,2.02); copete('L1',1.45,6.6,-3.35,2.24)
 def tejasy(g,y0,y1,xc,z,s_):
     k=round((y1-y0)/.19)
     for i in range(k):
         t=bmesh.new(); bmesh.ops.create_cone(t,cap_ends=True,segments=10,radius1=.085,radius2=.095,depth=.36); bmesh.ops.transform(t,matrix=Matrix.Translation((xc+s_*.12,y0+(i+.5)*(y1-y0)/k,z+.05))@Matrix.Rotation(s_*math.radians(105),4,'Y'),verts=t.verts); W[g].add(t,'teja')
-tejasy('L1',-3.0,-.95,.15,2.04,1); tejasy('L1',-3.0,-.95,6.4,2.04,-1)
+if not PROP: tejasy('L1',-3.0,-.95,.15,2.04,1); tejasy('L1',-3.0,-.95,6.4,2.04,-1)
 tejas('ROOF',0,7.3,-.72,-1.06,P+.66,P+.53)
 W['ROOF'].box('techo',0,-.9,P+.5,7.3,.25,.06)
 # reja principal y ventana del antejardin
-for a,b_ in((1.83,2.9),(2.94,4.0),(4.04,5.1),(5.14,6.22)): reja('L1',a,b_,-3.36,.06,1.98,4,3)
-reja('L1',.55,1.35,-3.35,.75,1.6,6,2); W['L1'].box('marcob',3.86,-3.4,.75,.22,.05,.5)
+for a,b_ in(() if PROP else ((1.83,2.9),(2.94,4.0),(4.04,5.1),(5.14,6.22))): reja('L1',a,b_,-3.36,.06,1.98,4,3)
+if not PROP: reja('L1',.55,1.35,-3.35,.75,1.6,6,2); W['L1'].box('marcob',3.86,-3.4,.75,.22,.05,.5)
 # puertas blancas vidriadas del garaje (abiertas) y montante
 def hoja(x,y,ang,wd):
     p=Pl('L1',x,y,0,ang); 
     for a in(0,wd-.07): p.box('marcob',a,-.02,.02,.07,.04,2.0)
     for h in(.02,.36,.9,1.44,1.95): p.box('marcob',0,-.02,h,wd,.04,.07)
     p.box('marcob',.05,-.012,.05,wd-.1,.024,.35)
-hoja(3.86,-.02,-93,.6); hoja(3.92,-.02,-86,.58); hoja(6.2,-.02,-88,.6); hoja(6.14,-.02,-95,.58)
+if not PROP: hoja(3.86,-.02,-93,.6); hoja(3.92,-.02,-86,.58); hoja(6.2,-.02,-88,.6); hoja(6.14,-.02,-95,.58)
 W['L1'].box('marcob',3.81,.03,2.02,2.44,.08,.08); [W['L1'].box('marcob',x,.03,0,.05,.08,2.05) for x in(3.81,6.2)]
 # antejardin
-s=W['L1']; s.box('piedra',.3,-1.0,0,1.5,.1,.28); s.box('cesped',.32,-3.24,.0,1.4,2.2,.05)
-[plant('L1',x,y,.02,k) for x,y,k in((.55,-3.0,.9),(1.0,-3.05,.8),(1.45,-3.0,.9),(.5,-.6,1.1))]
-for i in range(14): Pl('L1',.55+.07*i,-2.98+.05*(i%3),0).ball('flor',0,0,.75+.12*(i%4),.035)
+s=W['L1']
+if not PROP: s.box('piedra',.3,-1.0,0,1.5,.1,.28); s.box('cesped',.32,-3.24,.0,1.4,2.2,.05)
+if not PROP: [plant('L1',x,y,.02,k) for x,y,k in((.55,-3.0,.9),(1.0,-3.05,.8),(1.45,-3.0,.9),(.5,-.6,1.1))]
+for i in range(0 if PROP else 14): Pl('L1',.55+.07*i,-2.98+.05*(i%3),0).ball('flor',0,0,.75+.12*(i%4),.035)
 # carro: compacto plateado
 def lado(p,m,pts,y0,y1,bev=.03):
     t=bmesh.new(); f=t.faces.new([t.verts.new((x,y0,z)) for x,z in pts]); e=bmesh.ops.extrude_face_region(t,geom=[f]); bmesh.ops.translate(t,vec=(0,y1-y0,0),verts=[v for v in e['geom'] if isinstance(v,bmesh.types.BMVert)]); bmesh.ops.recalc_face_normals(t,faces=t.faces)
     if bev: bmesh.ops.bevel(t,geom=t.edges[:],offset=bev,segments=2,affect='EDGES',profile=.6)
     p.add(t,m)
-p=Pl('L1',3.9,-2.22,0,180)
+p=Pl('L1',2.92,-2.11,0,180) if PROP else Pl('L1',3.9,-2.22,0,180)
 lado(p,'carro',[(-1.95,.3),(1.93,.3),(1.97,.62),(1.88,.8),(1.0,.98),(.85,1.0),(-1.55,1.02),(-1.9,.95),(-1.97,.6)],-.84,.84,.09)
 lado(p,'vidrio_osc',[(1.02,.96),(.28,1.40),(-1.0,1.43),(-1.62,1.0)],-.74,.74,.07)
 lado(p,'carro',[(.34,1.385),(.2,1.45),(-1.0,1.475),(-1.3,1.36),(-1.0,1.42)],-.68,.68,.02)
@@ -470,6 +473,44 @@ for a in(-1.24,1.26):
         for k in range(5):
             an=k*2*math.pi/5
             for yy in(b_-.012,b_+.182): p.bar('negro',(a+.08*math.cos(an+.6),yy,.31+.08*math.sin(an+.6)),(a+.17*math.cos(an+.6),yy,.31+.17*math.sin(an+.6)),.018)
+# parqueadero cerrado y depositos (propuesta). Interior del DWG: x .30-6.25, y -3.45-0; cupo del DWG: x .42-5.42, y -3.31--.91
+if PROP:
+    g=W['L1']; yp=-3.45; hp=2.2
+    for x0,y0,a_,b_ in((.42,-3.31,5.0,.06),(.42,-.97,5.0,.06),(.42,-3.31,.06,2.4),(5.36,-3.31,.06,2.4)): g.box('blanco',x0,y0,.002,a_,b_,.004)
+    def hoja_porton(x0,x1,puerta=False):
+        L_h=x1-x0
+        for a in(x0+.01,x1-.07): g.box('marcob',a,yp+.02,.03,.06,.08,hp-.05)
+        for h in(.03,1.18,1.86,hp-.07): g.box('marcob',x0+.01,yp+.02,h,L_h-.02,.08,.05)
+        for k in range(9): g.box('marcob',x0+.07,yp+.035,.09+k*.121,L_h-.14,.045,.112)          # parte baja ciega
+        m_=(x0+x1)/2
+        if not puerta: g.box('marcob',m_-.02,yp+.03,1.2,.04,.06,.68)
+        OPAL.append(('L1',[(x0+.07,yp+.06,1.23),(x1-.07,yp+.06,1.23),(x1-.07,yp+.06,1.86),(x0+.07,yp+.06,1.86)]))
+        for k in range(4): lado(g,'marcob',[(x0+.07,1.92+k*.056),(x1-.07,1.92+k*.056),(x1-.07,1.95+k*.056),(x0+.07,1.95+k*.056)],yp+.03,yp+.09,0)  # rejilla de ventilacion
+        if puerta: g.box('negro',x0+.1,yp-.03,1.0,.03,.05,.16); g.box('negro',x0+.1,yp+.1,1.0,.03,.05,.16)
+    for k in range(4): hoja_porton(.3+k*1.28,.3+(k+1)*1.28)
+    hoja_porton(5.42,6.25,True)
+    # cubierta: viga al frente, vigas inclinadas y lamina opalina; sube de 2,45 a 2,85 hasta la fachada
+    t=W['TECHO']; t.box('piedra',0,-3.45,2.2,6.55,.2,.25); za=lambda y:2.47+(y+3.45)/(3.45-.69)*.38
+    for x0,x1 in((0,.3),(6.25,6.55)):
+        b=G['TECHO']; pts=[(-3.25,2.2),(-.69,2.2),(-.69,za(-.69)),(-3.25,za(-3.25))]; A=[b.verts.new((x0,y,z)) for y,z in pts]; B_=[b.verts.new((x1,y,z)) for y,z in pts]
+        fs=[b.faces.new(A),b.faces.new(B_[::-1])]+[b.faces.new((A[i],B_[i],B_[(i+1)%4],A[(i+1)%4])) for i in range(4)]
+        for f in fs: f.material_index=mi['piedra']
+        bmesh.ops.recalc_face_normals(b,faces=fs)
+    xs=[.3+5.95*k/5 for k in range(6)]
+    for x in xs: t.bar('marcob',(min(max(x,.34),6.21),-3.3,za(-3.3)-.05),(min(max(x,.34),6.21),-.7,za(-.7)-.05),.04)
+    for y in(-2.6,-1.75,-.75): t.bar('marcob',(.3,y,za(y)-.03),(6.25,y,za(y)-.03),.022)
+    for k in range(5): OPAL.append(('TECHO',[(xs[k],-3.45,za(-3.45)+.01),(xs[k+1],-3.45,za(-3.45)+.01),(xs[k+1],-.69,za(-.69)+.01),(xs[k],-.69,za(-.69)+.01)]))
+    t.box('marcob',0,-3.53,2.38,6.55,.08,.09)  # canal
+    # tres depositos de 1,00 x 0,60 y una moto
+    closet('L1',3.815,.3,4.41,3.3,0,2.2,3,'+x',m='roblegris'); [g.box('negro',4.41,.3+k+.86,1.0,.03,.03,.14) for k in range(3)]
+    for x0,y0,a_,b_ in((5.35,.28,.05,2.05),(5.35,.28,.88,.05),(5.35,2.28,.88,.05)): g.box('blanco',x0,y0,.002,a_,b_,.003)
+    m=Pl('L1',5.82,1.3,0,90)
+    for a in(-.66,.66):
+        for R_,d_,m_ in((.29,.1,'llanta'),(.19,.11,'metal')):
+            q0=bmesh.new(); bmesh.ops.create_cone(q0,cap_ends=True,segments=22,radius1=R_,radius2=R_,depth=d_); bmesh.ops.transform(q0,matrix=Matrix.Translation((a,0,.29))@Matrix.Rotation(math.pi/2,4,'X'),verts=q0.verts); m.add(q0,m_)
+    lado(m,'faro',[(-.05,.62),(.38,.66),(.42,.86),(.1,.92),(-.1,.8)],-.14,.14,.05); lado(m,'negro',[(-.85,.78),(-.05,.74),(-.05,.84),(-.8,.9)],-.13,.13,.04); lado(m,'metal',[(-.25,.25),(.28,.25),(.3,.6),(-.2,.6)],-.13,.13,.04); lado(m,'faro',[(-.9,.66),(-.35,.6),(-.3,.76),(-.88,.8)],-.1,.1,.03)
+    m.bar('metal',(.66,.07,.29),(.42,.07,.95),.022); m.bar('metal',(.66,-.07,.29),(.42,-.07,.95),.022); m.bar('negro',(.4,-.34,1.02),(.4,.34,1.02),.018); m.bar('metal',(-.66,.09,.29),(-.1,.09,.4),.02); m.ball('blanco',.52,0,.88,.09); m.bar('metal',(-.75,-.15,.3),(.1,-.15,.26),.035)
+    SOLX+=[(.3,-3.45,6.25,-3.33,0,2.2),(3.81,.3,4.41,3.3,0,2.2),(5.5,.35,6.2,2.3,0,1.1),(.95,-2.95,4.9,-1.27,0,1.45),(0,-3.45,.3,0,0,2.2),(6.25,-3.45,6.55,0,0,2.2)]
 # suelo
 s=W['SITE']; s.box('hormigon',-34,-3.45,-.45,76,45,.27); s.box('acera',-34,-5.6,-.3,35,2.15,.16); s.box('gres',1.0,-5.6,-.3,6.0,2.15,.17); s.box('acera',7.0,-5.6,-.3,35,2.15,.16); s.box('calle',-34,-12.5,-.42,76,6.9,.2); s.box('acera',-34,-14.6,-.3,76,2.1,.16); s.box('hormigon',-34,-46,-.45,76,31.4,.28)
 s.box('gres',1.5,-5.3,-.13,2.4,.08,.16); s.box('gres',1.5,-4.4,-.13,2.4,.08,.16); s.box('gres',1.5,-5.3,-.13,.08,.98,.16); s.box('gres',3.82,-5.3,-.13,.08,.98,.16); s.box('cesped',1.58,-5.22,-.13,2.24,.82,.12); s.box('cesped',7.2,-5.4,-.14,3.2,1.0,.03); s.box('cesped',-7,-5.4,-.14,3.6,1.0,.03)
@@ -523,8 +564,10 @@ for g,b in G.items():
     for m in mats: me.materials.append(m)
     o=bpy.data.objects.new(g,me); sc.collection.objects.link(o); objs.append(o); print(g,len(me.polygons))
 import json
-json.dump({'mat':MAT,'glass':GL,'velo':VELO,'solid':[[float(v) for v in b] for b in allb if b[4]%N<.1 or 1],'luz':LUZ},open(f'{OUT}/datos.json','w'))
+json.dump({'mat':MAT,'glass':GL,'velo':VELO,'solid':[[float(v) for v in b] for b in allb+SOLX],'luz':LUZ,'opal':OPAL},open(f'{OUT}/datos.json','w'))
 # ---------- luz y horneado
+if OPAL: # la lamina opalina difunde el sol: solo participa en el calculo de luz
+    me=bpy.data.meshes.new('opal'); vs=[p for _,q_ in OPAL for p in q_]; me.from_pydata(vs,[],[tuple(range(4*k,4*k+4)) for k in range(len(OPAL))]); m=bpy.data.materials.new('opal'); m.use_nodes=True; nt=m.node_tree; tr=nt.nodes.new('ShaderNodeBsdfTranslucent'); tr.inputs[0].default_value=(.8,.82,.82,1); nt.links.new(tr.outputs[0],nt.nodes['Material Output'].inputs[0]); me.materials.append(m); sc.collection.objects.link(bpy.data.objects.new('opal',me))
 su=bpy.data.lights.new('sol','SUN'); su.energy=3.0; su.angle=.05; su.color=(1,.94,.84); so=bpy.data.objects.new('sol',su); so.rotation_euler=(math.radians(46),0,math.radians(32)); sc.collection.objects.link(so)
 wo=bpy.data.worlds.new('w'); sc.world=wo; wo.use_nodes=True; wo.node_tree.nodes['Background'].inputs[0].default_value=(.62,.78,1,1); wo.node_tree.nodes['Background'].inputs[1].default_value=.95
 for l,x,y,p_ in LUZ:
@@ -533,7 +576,7 @@ bpy.ops.wm.save_as_mainfile(filepath=f'{OUT}/casa.blend')
 if '--bake' in sys.argv:
     i=sys.argv.index('--bake'); size,sp=int(sys.argv[i+1]),int(sys.argv[i+2]); import time; t0=time.time()
     vl=bpy.context.view_layer; todos=objs
-    if PROP: objs=[o for o in objs if o.name in('L1','L3','ROOF')]
+    if PROP: objs=[o for o in objs if o.name in('L1','L3','ROOF','TECHO')]
     for o in objs: o.select_set(True); o.data.uv_layers.new(name='LM'); o.data.uv_layers.active=o.data.uv_layers['LM']
     vl.objects.active=objs[0]; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
     # el exterior lejano ocupa menos textura: se escala despues de desplegar
