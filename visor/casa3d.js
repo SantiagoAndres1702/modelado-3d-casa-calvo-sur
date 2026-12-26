@@ -58,7 +58,7 @@ export async function crear(canvas,{alConteo=()=>{},antialias=true,preserve=fals
       for(const n of[...(await abre(g)).children]){const b=new THREE.Group();b.add(n);pinta(n,m);b.visible=false;scene.add(b);Gb[n.name]=b;Ga[n.name]=G[n.name]}
       pone(d,l=>Gb[l===3?'ROOF':'L'+(l+1)]);
       const opal=o=>new THREE.MeshBasicMaterial({color:new THREE.Color(.80,.84,.85),transparent:o<1,opacity:o,side:THREE.DoubleSide});
-      const op={L1:opal(1),TECHO:opal(.88)};for(const[k,q]of d.opal){const b=new THREE.BufferGeometry().setFromPoints(q.map(p=>P(...p)));b.setIndex([0,1,2,0,2,3]);const m=new THREE.Mesh(b,op[k]);m.renderOrder=1;Gb[k].add(m)}Db=d}
+      const op={L1:opal(1),TECHO:opal(.88)};for(const[k,q]of d.opal){const b=new THREE.BufferGeometry().setFromPoints(q.map(p=>P(...p)));b.setIndex([0,1,2,0,2,3]);const m=new THREE.Mesh(b,op[k]);m.renderOrder=1;Gb[k].add(m);if(k==='L1'){m.material=m.material.clone();m.material.side=THREE.BackSide;const f=new THREE.Mesh(b,m.material.clone());f.material.side=THREE.FrontSide;f.material.color.setRGB(.30,.40,.45);Gb[k].add(f)}}Db=d}
     if(!Db)return;for(const k in Gb){const v=G[k].visible;G[k].visible=false;G[k]=on?Gb[k]:Ga[k];G[k].visible=v}api.solidos=on?Db.solid:D.solid}};
   return Object.assign(api,{renderer,scene,camera,G,ver,mirar,solidos:D.solid,render:()=>{cielo.position.copy(camera.position);{const p=camera.position,h=p.x>-.1&&p.x<7.4&&p.y<7.2?Math.min(1,Math.max(0,(-p.z+1.6)/2.4))*(-p.z<15?1:0):0;renderer.toneMappingExposure=.8+.5*h}espejo();renderer.render(scene,camera)}})
 }

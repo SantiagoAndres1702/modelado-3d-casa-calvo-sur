@@ -483,14 +483,14 @@ if PROP:
         for h in(.03,1.18,1.86,hp-.07): g.box('marcob',x0+.01,yp+.02,h,L_h-.02,.08,.05)
         for k in range(9): g.box('marcob',x0+.07,yp+.035,.09+k*.121,L_h-.14,.045,.112)          # parte baja ciega
         m_=(x0+x1)/2
-        if not puerta: g.box('marcob',m_-.02,yp+.03,1.2,.04,.06,.68)
+        reja('L1',x0+.07,x1-.07,yp+.035,1.23,1.86,4 if puerta else 6,1)  # mismo dibujo de la reja del balcon
         OPAL.append(('L1',[(x0+.07,yp+.06,1.23),(x1-.07,yp+.06,1.23),(x1-.07,yp+.06,1.86),(x0+.07,yp+.06,1.86)]))
         for k in range(4): lado(g,'marcob',[(x0+.07,1.92+k*.056),(x1-.07,1.92+k*.056),(x1-.07,1.95+k*.056),(x0+.07,1.95+k*.056)],yp+.03,yp+.09,0)  # rejilla de ventilacion
         if puerta: g.box('negro',x0+.1,yp-.03,1.0,.03,.05,.16); g.box('negro',x0+.1,yp+.1,1.0,.03,.05,.16)
     for k in range(4): hoja_porton(.3+k*1.28,.3+(k+1)*1.28)
     hoja_porton(5.42,6.25,True)
     # cubierta: viga al frente, vigas inclinadas y lamina opalina; sube de 2,45 a 2,85 hasta la fachada
-    t=W['TECHO']; t.box('piedra',0,-3.45,2.2,6.55,.2,.25); za=lambda y:2.47+(y+3.45)/(3.45-.69)*.38
+    t=W['TECHO']; t.box('piedra',0,-3.45,2.2,6.55,.2,.33); za=lambda y:2.62+(y+3.45)/(3.45-.69)*.35
     for x0,x1 in((0,.3),(6.25,6.55)):
         b=G['TECHO']; pts=[(-3.25,2.2),(-.69,2.2),(-.69,za(-.69)),(-3.25,za(-3.25))]; A=[b.verts.new((x0,y,z)) for y,z in pts]; B_=[b.verts.new((x1,y,z)) for y,z in pts]
         fs=[b.faces.new(A),b.faces.new(B_[::-1])]+[b.faces.new((A[i],B_[i],B_[(i+1)%4],A[(i+1)%4])) for i in range(4)]
@@ -500,7 +500,8 @@ if PROP:
     for x in xs: t.bar('marcob',(min(max(x,.34),6.21),-3.3,za(-3.3)-.05),(min(max(x,.34),6.21),-.7,za(-.7)-.05),.04)
     for y in(-2.6,-1.75,-.75): t.bar('marcob',(.3,y,za(y)-.03),(6.25,y,za(y)-.03),.022)
     for k in range(5): OPAL.append(('TECHO',[(xs[k],-3.45,za(-3.45)+.01),(xs[k+1],-3.45,za(-3.45)+.01),(xs[k+1],-.69,za(-.69)+.01),(xs[k],-.69,za(-.69)+.01)]))
-    t.box('marcob',0,-3.53,2.38,6.55,.08,.09)  # canal
+    tejas('TECHO',-.05,6.6,-3.18,-3.74,2.56,2.42)  # alero de teja de barro, igual al remate del piso 3
+    for x in(.15,6.4): t.bar('piedra',(x,-3.2,za(-3.2)+.02),(x,-.7,za(-.7)+.02),.06)
     # tres depositos de 1,00 x 0,60 y una moto
     closet('L1',3.815,.3,4.41,3.3,0,2.2,3,'+x',m='roblegris'); [g.box('negro',4.41,.3+k+.86,1.0,.03,.03,.14) for k in range(3)]
     for x0,y0,a_,b_ in((5.35,.28,.05,2.05),(5.35,.28,.88,.05),(5.35,2.28,.88,.05)): g.box('blanco',x0,y0,.002,a_,b_,.003)
