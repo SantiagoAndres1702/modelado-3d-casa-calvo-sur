@@ -1,4 +1,4 @@
-<!DOCTYPE html><meta charset=utf-8><script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script><canvas id=c></canvas><script type=module>
+<!DOCTYPE html><meta charset=utf-8><script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/loaders/GLTFLoader.js":"./lib/GLTFLoader.js"}}</script><canvas id=c></canvas><script type=module>
 import {crear,tourEn,DUR} from './casa3d.js';
 const q=new URLSearchParams(location.search),w=+q.get('w'),h=+q.get('h');
 const casa=await crear(document.getElementById('c'),{preserve:true});casa.renderer.setPixelRatio(1);casa.renderer.setSize(w,h,false);casa.camera.aspect=w/h;casa.camera.updateProjectionMatrix();

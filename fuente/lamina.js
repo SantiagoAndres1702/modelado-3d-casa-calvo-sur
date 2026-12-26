@@ -1,10 +1,16 @@
-// node lamina.js VISOR SALIDA.png SALIDA.pdf LAMINA(P|1|2|3) : lámina comparativa con cotas de los planos
+// node lamina.js VISOR SALIDA.png SALIDA.pdf LAMINA(P|E|1|2|3) : lámina comparativa con cotas de los planos
 const CFG={P:{piso:1,alzado:true,luz:1.35,titulo:'Parqueadero y zona de depósitos, piso 1: planos V3 y propuesta',X0:-.1,X1:6.65,Y0:-3.65,Y1:4.75,K:140,
  fotos:[[[1.6,-10,1.7],[3.4,0,2.3]],[[5.85,-.4,1.6],[2.4,-2.6,1.1]],[[5.0,4.3,1.6],[4.95,.4,.9]]],
  a:({h,v,n})=>h(.3,6.25,-.3,'5,95')+v(-.12,-3.45,0,'3,45')+h(1.8,6.25,-3.12,'portón 4,45')+h(3.81,6.25,1.0,'2,44')+v(3.98,.2,4.49,'4,29')+n(1.05,-2.0,'Zona verde')+n(3.9,-2.1,'Parqueadero')+n(5.15,2.9,'Zona abierta')+n(1.9,2.7,'Sala'),
  b:({h,v,n})=>h(.3,6.25,-.3,'5,95')+v(-.12,-3.45,0,'3,45')+h(.42,5.42,-3.12,'cupo 5,00')+v(.62,-3.31,-.91,'2,40')+h(5.42,6.25,-1.6,'0,83')+h(4.41,5.35,2.6,'0,94')+v(4.6,.3,3.3,'3,00')+n(2.92,-2.1,'Parqueadero')+n(4.5,3.75,'Depósitos')+n(5.72,1.3,'Moto','2,05 × 0,90')+n(1.9,2.7,'Sala'),
  cambia:['Se quita la zona verde: todo el espacio de 5,95 × 3,45 m queda en piso.','El cupo es el que ya dibujan los planos V3: 5,00 × 2,40 m.','Portón de lado a lado, 5,95 × 2,20 m: cuatro hojas de 1,28 m y puerta peatonal de 0,83 m. Casi todo es vidrio satinado: 8,7 m², de 0,27 a 1,88 m de alto. Rejilla de ventilación arriba.','Techo opalino con pendiente, de 2,60 a 2,95 m de alto, y alero de teja de barro como el del piso 3.','Tres depósitos y una moto, sin tapar la escalera ni el apartaestudio.'],
  revisar:['Si la norma permite cerrar y techar el antejardín.','Ventilación de gases del carro y luz natural de la sala.','Giro del carro al entrar: la jardinera del andén queda al frente.','Desagüe del techo y anclaje a la fachada.']},
+E:{piso:1,abajo:1,luz:1.5,titulo:'Escalera de la sala, pisos 1 y 2: planos V3 y propuesta',X0:.1,X1:4.0,Y0:3.4,Y1:7.0,K:200,
+ fotos:[[[2.9,8.0,1.55],[1.1,5.2,1.3]],[[3.1,2.1,1.55],[1.3,5.2,1.25]],[[2.9,5.75,1.6],[.7,5.4,1.3]]],
+ a:({h,v,n})=>h(.3,2.3,6.55,'2,00')+v(2.5,4.2,6.2,'2,00')+n(1.6,4.7,'Sube 2')+n(1.6,5.7,'Sube 1')+n(3.1,3.75,'Sala')+n(3.1,6.7,'Comedor'),
+ b:({h,v,n})=>h(.3,2.3,6.55,'2,00')+v(2.5,4.2,6.2,'2,00')+n(1.6,4.7,'Sube 2')+n(1.6,5.7,'Sube 1')+n(3.1,3.75,'Sala')+n(3.1,6.7,'Comedor'),
+ cambia:['La escalera queda como está hoy: el primer tramo sube por el lado del comedor, gira contra el muro y vuelve por el lado de la sala. Se corrigió en las dos versiones.','En la propuesta, el hueco entre los dos tramos se cierra con un panel traslúcido en vez de pared.','El panel va del piso hasta la altura del pasamanos del segundo tramo. Otro panel pequeño, de 0,61 × 0,82 m, cierra el descanso hacia la sala.','Pasa la luz entre la sala y el comedor, pero no se ve de un lado al otro a través de la escalera.'],
+ revisar:['Material: vidrio de seguridad laminado opalino o policarbonato.','Fijación a los tramos existentes y resistencia como baranda.','Medidas reales en obra: los planos dan un espacio de 2,00 × 2,00 m.']},
 1:{piso:1,abajo:1,luz:1.55,titulo:'Loft y patios de ropas, piso 1: planos V3 y propuesta',X0:2.6,X1:6.7,Y0:7.0,Y1:15.0,K:190,
  fotos:[[[4.45,11.4,1.55],[5.4,8.3,.8]],[[4.4,7.85,1.55],[5.1,11.5,1.15]],[[3.27,11.4,1.5],[3.27,14.3,1.35]]],
  a:({h,v,n})=>h(3.81,6.25,8.02,'2,44')+n(4.41,13.6,'Patio')+n(3.27,12.9,'Patio')+n(5.68,13.62,'Baño')+v(6.72,7.74,11.97,'4,23')+v(6.72,12.86,14.55,'1,69')+n(5.05,10.0,'Cuarto','10,9 m²'),

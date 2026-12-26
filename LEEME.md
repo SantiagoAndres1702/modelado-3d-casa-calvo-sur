@@ -2,7 +2,7 @@
 
 - `video/`: recorrido en video.
 - `modelo/casa.blend`: modelo editable en Blender. `modelo/casa.glb`: para otros programas 3D.
-- `visor/`: visor web interactivo. Para abrirlo en un computador: `python3 -m http.server` dentro de la carpeta y entrar a http://localhost:8000
+- `visor/`: visor web interactivo. Para abrirlo en un computador: `python3 -m http.server` dentro de la carpeta y entrar a http://localhost:8000 (necesita internet: la librería 3D se carga de jsdelivr). Con GitHub Pages activado desde la rama `main`, queda abierto en https://santiagoandres1702.github.io/modelado-3d-casa-calvo-sur/
 - `fuente/construir.py`: genera la casa. Muros, puertas, ventanas y muebles están ahí en metros, con las coordenadas de los DWG.
 
 ## Propuesta de cambios
