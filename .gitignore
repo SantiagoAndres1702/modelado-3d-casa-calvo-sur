@@ -1,0 +1,9 @@
+# generados
+video/
+cuadros/
+salida/
+*.mp4
+*.zip
+__pycache__/
+node_modules/
+.env*

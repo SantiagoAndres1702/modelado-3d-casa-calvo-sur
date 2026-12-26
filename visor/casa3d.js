@@ -1,0 +1,86 @@
+// Motor de la casa: carga el modelo, los materiales y el recorrido. Coordenadas del plano: x ancho, y fondo, z altura (m).
+import * as THREE from 'three';
+import {GLTFLoader} from './lib/GLTFLoader.js';
+export {THREE};
+export const P=(x,y,z)=>new THREE.Vector3(x,z,-y);
+const LMK=4;
+const get=async(u,type,on)=>{const r=await fetch(u);if(!r.ok)throw Error(u+' '+r.status);if(!on||!r.body)return r[type]();
+  const rd=r.body.getReader(),c=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;c.push(value);n+=value.length;on(n)}return type==="json"?JSON.parse(await new Blob(c).text()):new Blob(c)[type]()};
+export async function crear(canvas,{alConteo=()=>{},antialias=true,preserve=false}={}){
+  const renderer=new THREE.WebGLRenderer({canvas,antialias,preserveDrawingBuffer:preserve});
+  renderer.toneMapping=THREE.NeutralToneMapping;
+  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(70,16/9,.06,300);
+  const [D,glb,lmB]=await Promise.all([get('datos.json','json'),get('casa.json','json',alConteo),get('luz.jpg','blob')]);
+  const tex=async(src)=>{const t=await new THREE.TextureLoader().loadAsync(src);t.colorSpace=THREE.SRGBColorSpace;t.flipY=false;return t};
+  const url=URL.createObjectURL(lmB),lm=await tex(url);lm.channel=1;lm.generateMipmaps=false;lm.minFilter=THREE.LinearFilter;
+  const T={};await Promise.all([...new Set(Object.values(D.mat).map(m=>m[1]).filter(Boolean))].map(async k=>{const t=await tex(`tex/${k}.jpg`);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;T[k]=t}));
+  // reflejo real en los pisos pulidos: se dibuja la casa en espejo bajo el piso donde está la cámara
+  const RT=new THREE.WebGLRenderTarget(512,512,{type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});
+  const U={tR:{value:RT.texture},mR:{value:new THREE.Matrix4()},hR:{value:-99}},vc=new THREE.PerspectiveCamera(),clip=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+  const pulido=(m,g)=>{m.onBeforeCompile=q=>{Object.assign(q.uniforms,U,{gl:{value:g}});
+    q.vertexShader=q.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vW;').replace('#include <project_vertex>','#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;');
+    q.fragmentShader=q.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vW;uniform sampler2D tR;uniform mat4 mR;uniform float hR,gl;').replace('#include <opaque_fragment>',`if(abs(vW.y-hR)<.02){vec4 q=mR*vec4(vW,1.);vec3 rc=min(texture2D(tR,q.xy/q.w,1.3).rgb,vec3(2.));float f=pow(1.-abs(normalize(cameraPosition-vW).y),2.5);outgoingLight=mix(outgoingLight,rc,(.07+.5*f)*gl);}
+#include <opaque_fragment>`)};m.customProgramCacheKey=()=>'p'+g};
+  const espejo=()=>{const c=camera,h=[0,2.4,4.8].find(h=>c.position.y-h>.3&&c.position.y-h<2.3);const p=c.position,dentro=p.x>-.1&&p.x<7.4&&-p.z>-3.4&&-p.z<14.9;
+    if(h===undefined||!dentro){U.hR.value=-99;return}
+    U.hR.value=-99;const f=new THREE.Vector3(0,0,-1).applyQuaternion(c.quaternion),u=new THREE.Vector3(0,1,0).applyQuaternion(c.quaternion);
+    vc.fov=c.fov;vc.aspect=c.aspect;vc.near=c.near;vc.far=c.far;vc.updateProjectionMatrix();vc.position.set(p.x,2*h-p.y,p.z);vc.up.set(u.x,-u.y,u.z);vc.lookAt(p.x+f.x,2*h-p.y-f.y,p.z+f.z);vc.updateMatrixWorld();
+    U.mR.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(vc.projectionMatrix).multiply(vc.matrixWorldInverse);
+    clip.constant=-(h+.01);renderer.clippingPlanes=[clip];renderer.setRenderTarget(RT);renderer.clear();renderer.render(scene,vc);renderer.setRenderTarget(null);renderer.clippingPlanes=[];U.hR.value=h};
+  const M={};for(const[k,[c,t,,propio,brillo]]of Object.entries(D.mat)){
+    const m=new THREE.MeshBasicMaterial({map:t?T[t]:null,lightMap:lm,lightMapIntensity:LMK*Math.PI});
+    if(propio)m.color.setRGB(1,1,1);else m.color.setRGB(...c.map(v=>v*(t?1.2:1)));
+    if(k==='lampara'){m.lightMap=null;m.color.setRGB(3,2.7,2.2)} if(k==='corte'){m.lightMap=null;m.color.setRGB(.03,.05,.07)}
+    if(k==='cortina')m.side=THREE.DoubleSide;if(brillo)pulido(m,brillo);M[k]=m}
+  const g=await new GLTFLoader().parseAsync(await new Response(new Blob([Uint8Array.from(atob(glb.gz),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),''),G={};
+  for(const n of[...g.scene.children]){G[n.name]=new THREE.Group();G[n.name].add(n);scene.add(G[n.name]);n.traverse(o=>{if(o.isMesh)o.material=M[o.material.name]||M.muro})}
+  const vid=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,
+    vertexShader:'varying vec3 n,v;void main(){vec4 p=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-p.xyz;gl_Position=projectionMatrix*p;}',
+    fragmentShader:'varying vec3 n,v;void main(){float f=pow(1.-abs(dot(normalize(n),normalize(v))),3.);gl_FragColor=vec4(mix(vec3(.45,.62,.72),vec3(.85,.93,1.),f),.10+.5*f);}'});
+  for(const[l,q]of D.glass){const b=new THREE.BufferGeometry().setFromPoints(q.map(p=>P(...p)));b.setIndex([0,1,2,0,2,3]);b.computeVertexNormals();G['L'+(l+1)].add(new THREE.Mesh(b,vid))}
+  // velos: tela blanca translúcida con pliegues
+  const velo=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,vertexShader:'varying vec2 q;void main(){q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:'varying vec2 q;void main(){float w=.5+.5*sin(q.x*52.+sin(q.x*9.)*2.);float b=smoothstep(.75,1.,sin(q.y*26.));gl_FragColor=vec4(vec3(.90+.08*w),.42+.2*w+.12*b);}'});
+  for(const[l,a,b,c,z0,z1,eje]of D.velo){const g=new THREE.BufferGeometry(),v=[],uv=[],ix=[],n=Math.ceil((b-a)*24);for(let i=0;i<=n;i++){const u=a+(b-a)*i/n,o=c+.02*Math.sin((u-a)*52);for(const z of[z0,z1]){const p=eje==='x'?P(u,o,z):P(o,u,z);v.push(p.x,p.y,p.z);uv.push(u-a,z-z0)}if(i<n)ix.push(2*i,2*i+2,2*i+1,2*i+1,2*i+2,2*i+3)}
+    g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);const m=new THREE.Mesh(g,velo);m.renderOrder=2;G['L'+(l+1)].add(m)}
+  const cielo=new THREE.Mesh(new THREE.SphereGeometry(100,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,
+    vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:`varying vec3 p;float h(vec2 q){return fract(sin(dot(q,vec2(12.98,78.23)))*43758.5);}float n(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+    void main(){vec3 d=normalize(p);float e=max(d.y,0.);vec3 c=mix(vec3(.80,.88,.94),vec3(.27,.50,.78),pow(e,.55));vec2 q=d.xz/(e+.18)*1.6;float w=n(q)*.55+n(q*2.1)*.28+n(q*4.3)*.17;c=mix(c,vec3(.98),smoothstep(.38,.72,w)*smoothstep(.0,.2,e)*.85);gl_FragColor=vec4(c,1.);}`}));cielo.renderOrder=-1;scene.add(cielo);
+  const ver=(...on)=>{for(const k in G)G[k].visible=on.length===0||on.includes(k)};
+  const mirar=(p,t,fov)=>{camera.position.copy(P(...p));camera.lookAt(P(...t));if(fov&&camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}};
+  return{renderer,scene,camera,G,ver,mirar,solidos:D.solid,render:()=>{cielo.position.copy(camera.position);{const p=camera.position,h=p.x>-.1&&p.x<7.4&&p.y<7.2?Math.min(1,Math.max(0,(-p.z+1.6)/2.4))*(-p.z<15?1:0):0;renderer.toneMappingExposure=.8+.5*h}espejo();renderer.render(scene,camera)}}
+}
+// ---- recorrido: cada tramo [titulo, piso, segundos, [ [t 0..1, posicion, punto que mira] ... ], opciones]
+const A=2.4,B=4.8,e=1.5;
+export const TOUR=[
+['Casa Calvo Sur','Según los planos V3, con los materiales actuales',9,[[0,[-1.8,-11.6,5.2],[3.2,0,3.4]],[.5,[3.0,-11.8,2.6],[3.4,0,3.5]],[1,[8.2,-10.4,3.6],[3.4,0,3.4]]],{fov:58}],
+['Piso 1','Sala, comedor, cocina y habitación independiente',7,[[0,[16,3,14.5],[3.3,6.3,.6]],[1,[13,14.5,14.5],[3.3,6.3,.6]]],{fov:42,ver:['L1','SITE']}],
+['Piso 2','Alcobas, estudio y taller',7,[[0,[16,1.5,17],[3.3,6.6,2.8]],[1,[13.5,13.5,17],[3.3,6.6,2.8]]],{fov:42,ver:['L1','L2','SITE']}],
+['Piso 3','Dos apartamentos',7,[[0,[16,1.5,19.5],[3.5,6.6,5.2]],[1,[13.5,13.5,19.5],[3.5,6.6,5.2]]],{fov:42,ver:['L1','L2','L3','SITE']}],
+['Entrada y sala','Piso 1',13,[[0,[5.75,-.95,e],[3.0,.6,1.5]],[.2,[3.5,-.85,e],[3.0,1.5,1.3]],[.36,[3.08,.5,e],[2.3,3,1.0]],[.55,[2.95,1.7,e],[1.0,2.3,.8]],[.72,[2.95,3.4,e],[.9,2.0,.7]],[.85,[2.95,5.2,e],[2.4,8,1.0]],[1,[2.95,6.8,e],[1.6,9,.8]]]],
+['Comedor y cocina','Piso 1',10,[[0,[2.95,6.8,e],[1.6,9,.8]],[.35,[2.85,9.2,e],[1.7,11.4,1.2]],[.65,[1.95,10.9,e],[1.5,13.6,1.1]],[.85,[1.9,12.0,e],[1.0,14.3,1.0]],[1,[1.9,12.4,e],[2.8,13.6,1.3]]]],
+['Escalera y alcoba','Piso 2',14,[[0,[3.0,4.0,e],[1.2,4.9,1.6]],[.12,[2.3,4.72,e+.1],[.9,4.8,2.2]],[.26,[1.2,4.72,e+.72],[.5,5.3,2.4]],[.36,[.68,5.2,e+1.2],[2.2,6.0,3.1]],[.45,[1.2,5.72,e+1.65],[3.4,5.3,3.6]],[.58,[2.35,5.72,e+2.35],[3.2,4.4,3.8]],[.7,[2.9,4.7,A+e],[2.8,3,3.7]],[.84,[2.78,3.1,A+e],[2.0,.6,3.4]],[1,[2.9,1.95,A+e],[1.2,.3,3.1]]]],
+['Estudio','Piso 2',7,[[0,[3.2,3.85,A+e],[5,3.4,3.6]],[.45,[4.5,3.6,A+e],[5.3,.6,3.4]],[1,[4.9,3.3,A+e],[5.2,-.6,3.4]]]],
+['Alcoba principal','Piso 2',10,[[0,[3.05,5.9,A+e],[3.1,8,3.7]],[.35,[3.08,7.7,A+e],[4.2,9.8,3.2]],[.65,[3.2,8.8,A+e],[5.4,9.9,3.1]],[1,[3.25,10.4,A+e],[5.7,8.9,3.3]]]],
+['Baño principal','Piso 2',5,[[0,[5.85,10.7,A+e],[5.7,13.4,3.3]],[1,[5.75,11.75,A+e],[5.4,13.5,3.0]]]],
+['Taller','Piso 2',8,[[0,[3.0,7.05,A+e],[1.6,7.4,3.6]],[.35,[1.9,7.1,A+e],[1.3,9.4,3.3]],[1,[1.85,9.2,A+e],[1.35,14,3.4]]]],
+['Acceso independiente','Escalera nueva a los pisos 2 y 3',19,[[0,[4.3,-1.0,e],[5.0,2,1.4]],[.1,[4.9,-.6,e],[5.0,3,1.3]],[.22,[5.2,2.4,e],[5.8,5,1.5]],[.32,[5.86,4.4,e],[5.86,7.5,2.0]],[.38,[5.86,5.55,e+.12],[5.86,7.6,2.4]],[.46,[5.86,6.85,e+.85],[5.4,7.6,2.7]],[.52,[5.42,7.27,e+1.2],[5.0,6.5,3.0]],[.57,[5.04,6.8,e+1.6],[5.0,5,3.5]],[.65,[5.02,5.45,e+2.36],[5.3,4.6,3.8]],[.7,[5.42,5.05,A+e],[5.9,6.5,4.0]],[.75,[5.78,5.6,A+e+.15],[5.75,7.6,4.7]],[.82,[5.76,6.85,A+e+.9],[5.2,7.6,5.2]],[.87,[5.32,7.27,A+e+1.25],[4.9,6.5,5.4]],[.92,[4.95,6.75,A+e+1.7],[4.9,5.2,6.0]],[1,[4.92,5.75,B+e-.1],[4.1,4.9,6.1]]]],
+['Apartamento del frente','Piso 3',15,[[0,[4.05,5.3,B+e],[4.05,3,6.1]],[.2,[4.05,4.1,B+e],[4.6,2,5.8]],[.42,[4.0,3.2,B+e],[6.4,2.0,5.6]],[.6,[3.6,3.0,B+e],[3.4,.0,5.9]],[.78,[2.75,2.6,B+e],[1.2,-.2,5.7]],[.88,[3.3,2.5,B+e],[4.8,.6,5.9]],[1,[4.7,2.1,B+e],[5.7,-3,5.7]]]],
+['Habitaciones','Piso 3, apartamento del frente',9,[[0,[2.85,3.4,B+e],[2.85,7,6.1]],[.55,[2.88,7.4,B+e],[2.9,10,5.9]],[1,[3.05,9.1,B+e],[1.4,10.6,5.5]]]],
+['Apartamento de atrás','Piso 3',14,[[0,[4.05,5.6,B+e],[4.05,8,6.1]],[.18,[4.07,7.2,B+e],[5.6,10,5.8]],[.42,[4.9,8.3,B+e],[6.5,10.4,5.7]],[.62,[5.1,9.6,B+e],[4.6,12,6.1]],[.78,[4.4,11.6,B+e],[2.6,12.0,6.0]],[1,[3.1,11.85,B+e],[1.2,13.4,5.4]]]],
+['Baño del apartamento','Piso 3',5,[[0,[5.5,11.75,B+e],[5.7,14,5.9]],[1,[5.5,12.9,B+e],[6.15,14.3,5.5]]]],
+['Casa Calvo Sur','Boceto con las medidas de los planos V3',8,[[0,[10.5,-8.5,10.5],[3.4,4,3]],[1,[-3.6,-10.2,8.2],[3.4,3,3]]],{fov:55}],
+];
+export const DUR=TOUR.reduce((a,s)=>a+s[2],0);
+const her=(a,b,c,d,ta,tb,tc,td,t)=>{const h=tc-tb,u=(t-tb)/h,m1=tb===ta?0:(c-a)/(tc-ta)*h,m2=td===tc?0:(d-b)/(td-tb)*h,u2=u*u,u3=u2*u;return(2*u3-3*u2+1)*b+(u3-2*u2+u)*m1+(-2*u3+3*u2)*c+(u3-u2)*m2};
+export function tourEn(casa,t){
+  t=Math.max(0,Math.min(DUR-1e-4,t));let i=0,s=0;while(t>=s+TOUR[i][2]){s+=TOUR[i][2];i++}
+  const[ti,su,d,K,o={}]=TOUR[i],u=(t-s)/d;let j=0;while(j<K.length-2&&u>K[j+1][0])j++;
+  const k=[K[Math.max(j-1,0)],K[j],K[j+1],K[Math.min(j+2,K.length-1)]];
+  const v=c=>[0,1,2].map(a=>her(...k.map(q=>q[c][a]),...k.map(q=>q[0]),u));
+  casa.ver(...(o.ver||[]));casa.mirar(v(1),v(2),o.fov||74);
+  const f=.35,l=t-s,contiguo=i===5,previo=i===4;
+  const neg=Math.max(contiguo?0:1-l/f,previo?0:1-(d-l)/f,0);
+  return{i,titulo:ti,sub:su,negro:Math.min(1,neg),dentro:l}
+}

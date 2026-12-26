@@ -1,0 +1,11 @@
+<!DOCTYPE html><meta charset=utf-8><script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script><canvas id=c></canvas><script type=module>
+import {crear,tourEn,DUR} from './casa3d.js';
+const q=new URLSearchParams(location.search),w=+q.get('w'),h=+q.get('h');
+const casa=await crear(document.getElementById('c'),{preserve:true});casa.renderer.setPixelRatio(1);casa.renderer.setSize(w,h,false);casa.camera.aspect=w/h;casa.camera.updateProjectionMatrix();
+const o=document.createElement('canvas');o.width=w;o.height=h;const x=o.getContext('2d');const s=h/720;
+window.DUR=DUR;window.casa=casa;
+window.cuadro=async t=>{const r=tourEn(casa,t);casa.render();x.globalAlpha=1;x.drawImage(casa.renderer.domElement,0,0);
+ const a=Math.min(1,Math.max(0,(r.dentro-.3)/.5));if(!q.get('nocap')){x.globalAlpha=a;const g=x.createLinearGradient(0,h*.72,0,h);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.6)');x.fillStyle=g;x.fillRect(0,h*.72,w,h*.28);x.fillStyle='#fff';x.font=`600 ${40*s}px Inter,Arial,sans-serif`;x.fillText(r.titulo,48*s,h-76*s);x.font=`400 ${23*s}px Inter,Arial,sans-serif`;x.fillText(r.sub,49*s,h-42*s)}
+ if(r.negro>0){x.globalAlpha=r.negro;x.fillStyle='#000';x.fillRect(0,0,w,h)}
+ const b=await new Promise(k=>o.toBlob(k,'image/jpeg',.93));const u=new Uint8Array(await b.arrayBuffer());let z='';for(let i=0;i<u.length;i+=32768)z+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(z)};
+window.listo=1</script>
