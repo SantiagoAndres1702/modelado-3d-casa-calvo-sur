@@ -6,9 +6,9 @@
 - `fuente/construir.py`: genera la casa. Muros, puertas, ventanas y muebles están ahí en metros, con las coordenadas de los DWG.
 
 ## Propuesta de cambios
-Los planos V3 quedan intactos. La propuesta (parqueadero cerrado y techado, depósitos, moto y apartaestudio con cocina en el piso 1; tres cuartos y dos baños en el apartamento del frente del piso 3) es otra versión de esos pisos en `visor/propuesta/`, que el visor alterna con los botones "Planos V3" y "Mi propuesta".
+Los planos V3 quedan intactos. La propuesta (parqueadero cerrado y techado, depósitos, moto loft y dos patios de ropas en el piso 1; baño social con ducha, puerta corrediza y ventana opalina en el piso 2; tres cuartos y dos baños en el apartamento del frente del piso 3) es otra versión de esos pisos en `visor/propuesta/`, que el visor alterna con los botones "Planos V3" y "Mi propuesta".
 - Se genera con `python3 fuente/construir.py salida --propuesta --bake 4096 24` y los mismos pasos 3 y 4, guardando en `visor/propuesta/`.
-- Láminas comparativas: `node fuente/lamina.js visor comparativo/piso1.png comparativo/piso1.pdf 1` (y lo mismo con 3, o con P para el parqueadero)
+- Láminas comparativas: `node fuente/lamina.js visor comparativo/piso1.png comparativo/piso1.pdf 1` (y lo mismo con 2 o 3, o con P para el parqueadero)
 
 ## Rehacer después de un cambio
 1. `pip install bpy numpy pyoidn opencv-python-headless pillow scipy`
