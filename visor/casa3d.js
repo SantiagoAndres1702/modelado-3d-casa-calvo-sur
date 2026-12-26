@@ -14,7 +14,7 @@ export async function crear(canvas,{alConteo=()=>{},antialias=true,preserve=fals
   let M;
   const tex=async(src)=>{const t=await new THREE.TextureLoader().loadAsync(src);t.colorSpace=THREE.SRGBColorSpace;t.flipY=false;return t};
   const luz=async b=>{const lm=await tex(URL.createObjectURL(b));lm.channel=1;lm.generateMipmaps=false;lm.minFilter=THREE.LinearFilter;return lm},lm=await luz(lmB);
-  const T={};await Promise.all([...new Set(Object.values(D.mat).map(m=>m[1]).filter(Boolean))].map(async k=>{const t=await tex(`tex/${k}.jpg`);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;T[k]=t}));
+  const T={},texturas=D=>Promise.all([...new Set(Object.values(D.mat).map(m=>m[1]).filter(k=>k&&!T[k]))].map(async k=>{const t=await tex(`tex/${k}.jpg`);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;T[k]=t}));await texturas(D);
   // reflejo real en los pisos pulidos: se dibuja la casa en espejo bajo el piso donde está la cámara
   const RT=new THREE.WebGLRenderTarget(512,512,{type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});
   const U={tR:{value:RT.texture},mR:{value:new THREE.Matrix4()},hR:{value:-99}},vc=new THREE.PerspectiveCamera(),clip=new THREE.Plane(new THREE.Vector3(0,1,0),0);
@@ -77,7 +77,7 @@ export async function crear(canvas,{alConteo=()=>{},antialias=true,preserve=fals
   const mirar=(p,t,fov)=>{camera.position.copy(P(...p));camera.lookAt(P(...t));if(fov&&camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}};
   // propuesta: otra version de los pisos que cambian, se alterna con la original
   const Ga={},Gb={};let Db;const api={propuesta:async on=>{
-    if(on&&!Db){const[d,g,l]=await Promise.all([get('propuesta/datos.json','json'),get('propuesta/casa.json','json'),get('propuesta/luz.jpg','blob')]);const m=mats(d,await luz(l));
+    if(on&&!Db){const[d,g,l]=await Promise.all([get('propuesta/datos.json','json'),get('propuesta/casa.json','json'),get('propuesta/luz.jpg','blob')]);await texturas(d);const m=mats(d,await luz(l));
       for(const n of[...(await abre(g)).children]){const b=new THREE.Group();b.add(n);pinta(n,m);siembra(b,m);b.visible=false;scene.add(b);Gb[n.name]=b;Ga[n.name]=G[n.name]}
       pone(d,l=>Gb[l===3?'ROOF':'L'+(l+1)]);
       const opal=o=>new THREE.MeshBasicMaterial({color:new THREE.Color(.80,.84,.85),transparent:o<1,opacity:o,side:THREE.DoubleSide});

@@ -49,7 +49,9 @@ w(1,3.6,7.64,6.3,7.84); w(1,3.6,6.58,3.8,7.64); head(1,2.8,7.44,3.6,7.54); w(1,4
 w(1,3.8,4.24,3.98,4.54); w(1,3.88,4.54,3.98,5.44)
 if PROP: opening(1,4.6,4.6,4.7,5.85,1.62,2.05,False)
 w(1,3.98,4.24,7.01,4.44); head(1,3.8,3.31,3.93,4.24)
-zone(1,.3,-.49,3.63,3.26,'listones','muro','cieloraso'); zone(1,3.93,-.49,6.63,4.24,'listones'); zone(1,2.3,3.26,3.93,7.5,'listones'); zone(1,.44,4.25,2.44,6.25,'listones'); zone(1,.44,6.4,2.87,14.55,'listones'); zone(1,2.8,7.5,6.3,11.2,'listones'); zone(1,3.93,4.44,4.6,5.86,'marmol','bgris'); zone(1,3.8,5.86,4.6,7.64,'marmol','bgris'); zone(1,4.7,4.44,6.3,7.64,'granito'); zone(1,5.17,11.2,6.47,13.64,'marmol','bgris'); zone(1,2.4,6.6,2.6,7.5,'listones')
+PC='robleclaro' if PROP else 'listones'  # acabado elegido para los cuartos: solo en la propuesta; la V3 queda como el original
+zone(1,.3,-.49,3.63,3.26,PC,'muro','cieloraso'); zone(1,3.93,-.49,6.63,4.24,PC); zone(1,2.3,3.26,3.93,7.5,'listones'); zone(1,.44,4.25,2.44,6.25,'listones'); zone(1,.44,6.4,2.87,14.55,PC); zone(1,2.8,7.5,6.3,11.2,PC); zone(1,3.93,4.44,4.6,5.86,'marmol','bgris'); zone(1,3.8,5.86,4.6,7.64,'marmol','bgris'); zone(1,4.7,4.44,6.3,7.64,'granito'); zone(1,5.17,11.2,6.47,13.64,'marmol','bgris'); zone(1,2.4,6.6,2.6,7.5,'listones')
+zone(1,2.42,6.4,2.87,7.5,'listones')  # el acabado de los cuartos llega hasta la mitad de la puerta; el pasillo sigue igual
 # ---------- PISO 3
 w(2,0,-.87,.15,14.85); w(2,.15,-.87,.8,-.72); win(2,.8,-.87,3.4,-.72,1.05,2.05,3); w(2,3.4,-.87,3.65,-.72); w(2,3.65,-.87,7.15,-.72); opening(2,3.95,-.87,6.85,-.72,.45,2.0,False); w(2,3.5,-.72,3.65,.93); win(2,3.65,.78,7.15,.93,0.03,2.1,4); w(2,7.15,-.87,7.3,11.48)
 if not PROP:
@@ -93,10 +95,12 @@ Zn=np.zeros(S.shape,int)
 for i,z in enumerate(ZONE): Zn[ix(X,z[1],z[3]),ix(Y,z[2],z[4]),ix(Z,z[0]*N,z[0]*N+T)]=i+1
 Zn[ix(X,BALCON[0],BALCON[2]),ix(Y,BALCON[1],BALCON[3]),ix(Z,2*N,2*N+T)]=0
 L_=lambda *c:tuple(round((v/255)**2.2,3) for v in c)
-MAT={ # nombre:(color lineal, textura, metros por repeticion, textura con color propio, brillo del piso)
+MAT={ # 'murocrema': pintura elegida para los cuartos del piso 2, medida en la foto de la muestra contra su franja blanca
+'murocrema':(L_(235,228,207),None,1), # nombre:(color lineal, textura, metros por repeticion, textura con color propio, brillo del piso)
 'muro':(L_(238,238,234),None,1),'fachada':(L_(226,226,221),'rustico',1.5),'cielo':(L_(238,238,236),'estuco',1.2),'zocalo':(L_(122,68,48),None,1),
 'estriada':(L_(190,172,142),'estriada',1.5,1),'arenisca':(L_(200,157,102),'arenisca',1.6,1),'bloque':(L_(222,221,216),'bloque',1.4,1),'piedra':(L_(192,173,143),'piedra',1.2,1),
 'granito':(L_(145,138,128),'granito',1.2,1,.8),'listones':(L_(132,82,55),'listones',1.2,1,.55),'cieloraso':(L_(90,66,46),'cieloraso',1.2,1),'ceramica':(L_(170,112,69),'ceramica',1.0,1,.7),'ocre':(L_(202,152,94),'ocre',1.0,1,.6),
+'robleclaro':(L_(182,158,128),'robleclaro',2.44,1,.3),'robleoscuro':(L_(122,102,77),'robleoscuro',1.2,1),
 'loseta':(L_(166,95,75),'loseta',.8,1),'gres':(L_(155,94,66),'gres',1.0,1),'marmol':(L_(208,208,206),'marmol',1.2,1,.6),'marmolb':(L_(216,208,192),'azbeige',1.2,1,.6),'porcelana':(L_(232,232,229),'azblanco',1.4,1,.6),
 'azgris':(L_(202,203,204),'azgris',1.0,1),'azoscuro':(L_(116,126,132),'azoscuro',1.0,1),'azbeige':(L_(224,215,198),'azbeige',1.0,1),'azblanco':(L_(234,235,233),'azblanco',1.0,1),'cenefa':(L_(205,194,174),'cenefa',.5,1),'veteado':(L_(236,233,227),'veteado',.8,1),
 'baldosa':(L_(222,221,216),'baldosa',1.2),'deck':(L_(160,155,146),'estuco',2),'techo':(L_(168,165,160),'estuco',2),'acera':(L_(172,168,160),'adoquin',2.4),'calle':(L_(98,98,99),'estuco',3),'cesped':((.16,.27,.08),'cesped',3),'corte':((.10,.13,.16),None,1),
@@ -106,6 +110,7 @@ MAT={ # nombre:(color lineal, textura, metros por repeticion, textura con color 
 'teja':(L_(178,104,78),'rustico',.6),'verde':(L_(166,186,72),'estuco',2),'vgris':(L_(186,190,188),'rustico',.8),'vecino':(L_(196,190,180),'estuco',3),'ladrillo':(L_(168,98,72),'ladrillo',1.2,1),'vazul':(L_(96,108,126),'estuco',3),'hormigon':(L_(150,148,142),'estuco',2),
 'carro':(L_(198,200,203),None,1),'autot':(L_(198,200,203),'auto',1,1),'llanta':((.02,.02,.02),None,1),'faro':(L_(190,24,20),None,1),'vidrio_osc':((.03,.04,.05),None,1),'arte':(L_(64,72,78),'marmol',1.6),'linea':(L_(214,170,40),None,1),'lampara':((1,.98,.95),None,1)}
 MAT={k:(v[0],*((None,1) if len(v)<3 else v[1:3]),*(v[3:] or (0,)),*((0,) if len(v)<5 else ()))[:5] for k,v in MAT.items()}
+if not PROP: [MAT.pop(k) for k in('murocrema','robleclaro','robleoscuro')]
 names=list(MAT); mi={n:i for i,n in enumerate(names)}
 G={g:bmesh.new() for g in('L1','L2','L3','ROOF','SITE','VEC')+(('TECHO',) if PROP else ())}
 def lvl(z): return 'SITE' if z<-.16 else 'L1' if z<T-.001 else 'L2' if z<N+T-.001 else 'L3' if z<2*N+T-.001 else 'ROOF'
@@ -123,7 +128,7 @@ def matfor(ax,sg,zi,x,y,z):
         return o[7] if o else 'cielo'
     if o:
         h=z-o[0]*N; m=o[6]
-        if m=='muro': return 'zocalo' if h<.09 else 'bloque' if o[0]==2 and ax==0 and sg<0 and x>7 else 'muro'
+        if m=='muro': return ('robleoscuro' if o[5]=='robleclaro' else 'zocalo') if h<.09 else 'bloque' if o[0]==2 and ax==0 and sg<0 and x>7 else 'murocrema' if o[5]=='robleclaro' else 'muro'
         if m=='cocina3': return 'tablagris' if h<1.45 else 'muro'
         if m=='bgris': return 'azoscuro' if h<1.0 else 'cenefa' if h<1.12 else 'azgris'
         if m=='bbeige': return 'veteado' if 1.0<h<1.25 else 'azbeige'
@@ -173,6 +178,17 @@ for ax in range(3):
 for b in G.values():
     bmesh.ops.remove_doubles(b,verts=b.verts[:],dist=1e-4)
     bmesh.ops.dissolve_limit(b,angle_limit=.01,verts=b.verts[:],edges=b.edges[:],delimit={'MATERIAL'})
+# guardaescobas de roble en los cuartos del piso 2: pieza de 9 cm con 14 mm de relieve y canto superior curvo
+b=G['L2']; b.normal_update()
+for f in [f for f in b.faces if names[f.material_index]=='robleoscuro']:
+    f.material_index=mi['murocrema']; nn=f.normal; ax=0 if abs(nn.x)>.5 else 1; o=1-ax; sg=1 if nn[ax]>0 else -1
+    c=f.verts[0].co[ax]; a0=min(v.co[o] for v in f.verts)-.014; a1=max(v.co[o] for v in f.verts)+.014
+    pf=[(.014,N),(.014,N+.06),(.0125,N+.072),(.009,N+.082),(.004,N+.09),(0,N+.09)]
+    pt=lambda a,d,z:((c+sg*d,a,z) if ax==0 else (a,c+sg*d,z)); giro=(sg>0)==(ax==1)
+    for (d,z),(d1,z1) in zip(pf,pf[1:]):
+        L=[pt(a0,d,z),pt(a1,d,z),pt(a1,d1,z1),pt(a0,d1,z1)]; quad('L2',L[::-1] if giro else L,'robleoscuro')
+    for a,r in((a0,True),(a1,False)):
+        L=[pt(a,0,N)]+[pt(a,d,z) for d,z in pf]; quad('L2',L[::-1] if r!=giro else L,'robleoscuro')
 for l in range(3): # tapa oscura del corte de muros para la vista maqueta
     k=np.searchsorted(Z,q(l*N+T)); K=(S[:,:,k-1]&S[:,:,k]).astype(int)
     greedy(K,lambda _,i,i1,j,j1:quad(f'L{l+1}',[(X[i],Y[j],l*N+T),(X[i1],Y[j],l*N+T),(X[i1],Y[j1],l*N+T),(X[i],Y[j1],l*N+T)],'corte'))

@@ -18,6 +18,10 @@ V={
 'puerta_patio':((1.1,12.0,1.5),(3.4,11.3,1.15),18,1.1,-.03),
 'escalera':((4.75,5.3,6.35),(5.9,7.2,6.75),15,1.0,.06),
 'escalera1':((3.2,2.0,1.55),(1.3,5.2,1.25),17,1.0,0),
+'alcoba2':((.55,2.85,3.95),(2.7,.3,3.0),18,1.0,0),
+'estudio2':((4.3,3.7,3.95),(5.8,.4,3.0),18,1.0,0),
+'principal2':((3.0,8.4,3.95),(5.2,10.6,2.95),18,1.0,0),
+'guardaescobas':((4.6,2.6,3.1),(6.5,3.6,2.45),30,1.0,0),
 'paneles':((.75,1.5,1.5),(3.6,3.6,1.15),18,1.0,0),
 'paneles_der':((5.1,4.35,1.5),(3.75,2.75,1.1),18,1.0,0),
 'patio':((3.27,11.35,1.5),(3.27,14.3,1.5),19,1.0,.02),
@@ -35,8 +39,8 @@ cam_,obj_,foc,ex,shy=V[VISTA]; dentro=cam_[1]>-3.4
 for o in list(bpy.data.objects):
     if o.name.startswith('opal') or(o.type=='LIGHT' and o.data.type=='SUN'): bpy.data.objects.remove(o)
 # ---------- materiales: rugosidad, brillo de barniz, relieve (m)
-R={'muro':(.75,0,.0006),'cielo':(.85,0,.0006),'fachada':(.85,0,.002),'estriada':(.85,0,.010),'arenisca':(.8,0,.003),'bloque':(.75,0,.005),'piedra':(.85,0,.008),
-'granito':(.16,0,0),'listones':(.32,.2,.0006),'cieloraso':(.45,0,.003),'ceramica':(.25,.2,.001),'ocre':(.25,.2,.001),'loseta':(.5,.1,.0022),'gres':(.6,0,.002),'marmol':(.12,0,0),'marmolb':(.12,0,0),'porcelana':(.12,0,.0004),
+R={'muro':(.75,0,.0006),'murocrema':(.75,0,.0006),'cielo':(.85,0,.0006),'fachada':(.85,0,.002),'estriada':(.85,0,.010),'arenisca':(.8,0,.003),'bloque':(.75,0,.005),'piedra':(.85,0,.008),
+'granito':(.16,0,0),'listones':(.32,.2,.0006),'robleclaro':(.38,.08,.0008),'robleoscuro':(.4,.1,.0006),'cieloraso':(.45,0,.003),'ceramica':(.25,.2,.001),'ocre':(.25,.2,.001),'loseta':(.5,.1,.0022),'gres':(.6,0,.002),'marmol':(.12,0,0),'marmolb':(.12,0,0),'porcelana':(.12,0,.0004),
 'azgris':(.12,0,.0008),'azoscuro':(.12,0,.0008),'azbeige':(.12,0,.0008),'azblanco':(.1,0,.0008),'cenefa':(.15,0,.0006),'veteado':(.15,0,.0004),'baldosa':(.35,0,.001),'deck':(.9,0,.002),'techo':(.9,0,.002),'acera':(.85,0,.006),'calle':(.88,0,.006),
 'marco':(.35,0,0),'marcob':(.3,0,0),'puerta':(.38,.15,.0006),'roble':(.4,.15,.0006),'nogal':(.38,.2,.0006),'crema':(.5,0,0),'blanco':(.35,0,0),'negro':(.35,0,0),'roblegris':(.45,0,.0006),'tablagris':(.35,0,.0008),'meson':(.18,0,0),'gabinete':(.35,.1,.0006),
 'teja':(.8,0,.004),'ladrillo':(.85,0,.006),'lampara':(.5,0,0),'maceta':(.75,0,0),'arte':(.4,0,0),'llanta':(.7,0,0),'faro':(.15,1,0),'vidrio_osc':(.04,0,0),'corte':(.8,0,0)}
@@ -60,7 +64,7 @@ for n,(col,tx,_,propio,br) in MAT.items():
     geo=N('ShaderNodeNewGeometry')
     # variacion suave a gran escala: nada en la realidad tiene un color perfectamente parejo
     no=N('ShaderNodeTexNoise'); no.inputs['Scale'].default_value=1.7; no.inputs['Detail'].default_value=6; L(geo.outputs['Position'],no.inputs['Vector'])
-    amt={'muro':.05,'cielo':.03,'calle':.35,'acera':.3,'piedra':.28,'estriada':.22,'loseta':.25,'gres':.25,'teja':.45,'bloque':.12,'marcob':.03,'blanco':.03}.get(n,.1)
+    amt={'muro':.05,'murocrema':.05,'cielo':.03,'calle':.35,'acera':.3,'piedra':.28,'estriada':.22,'loseta':.25,'gres':.25,'teja':.45,'bloque':.12,'marcob':.03,'blanco':.03}.get(n,.1)
     mr=N('ShaderNodeMapRange'); mr.inputs['From Min'].default_value=.3; mr.inputs['From Max'].default_value=.7; mr.inputs['To Min'].default_value=1-amt; mr.inputs['To Max'].default_value=1+amt*.3; L(no.outputs[0],mr.inputs['Value'])
     mu=N('ShaderNodeVectorMath',operation='SCALE'); L(mr.outputs[0],mu.inputs['Scale'])
     if src: L(src,mu.inputs[0])
