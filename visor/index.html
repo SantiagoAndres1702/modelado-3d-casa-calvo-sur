@@ -30,6 +30,9 @@ button[aria-pressed=true]{background:var(--ink);color:#fff}
 #x button[aria-pressed=true]{background:var(--brick)}
 #q button{flex:1;padding:3px 4px 0}
 #g{position:absolute;right:16px;top:16px;display:none;background:#fbfaf6e6;border-radius:4px;touch-action:manipulation;cursor:pointer}
+#h{position:absolute;inset:0;overflow:auto hidden;touch-action:pan-x;background:#1b1a18;scrollbar-width:none;text-align:center}
+#h img{height:100%;min-width:100%;object-fit:cover;display:inline-block;vertical-align:top;max-width:none}
+#m button{padding:3px 6px 0}
 #q .on{background:var(--ink);color:#fff}
 #s .on{background:var(--brick);color:#fff}
 input[type=range]{flex:1;accent-color:var(--brick);height:44px;margin:0}
@@ -40,11 +43,12 @@ input[type=range]{flex:1;accent-color:var(--brick);height:44px;margin:0}
 <div id="app"><main id="v"><canvas id="k" aria-label="Vista 3D de la casa"></canvas><div id="n"></div>
 <div id="t"><b></b><span></span></div>
 <svg id="g" width="88" height="200" viewBox="-.75 -15.4 8.8 20" role="img" aria-label="Plano del piso: toca un lugar para ir"></svg>
+<div id="h" hidden><img alt=""></div>
 <div id="p" aria-label="Caminar"><i></i><button data-k="w" aria-label="Adelante"><svg viewBox="0 0 24 24"><path d="M12 4l9 15H3z"/></svg></button><i></i>
 <button data-k="a" aria-label="Izquierda"><svg viewBox="0 0 24 24"><path d="M4 12l15-9v18z"/></svg></button><button data-k="s" aria-label="Atrás"><svg viewBox="0 0 24 24"><path d="M12 20L3 5h18z"/></svg></button><button data-k="d" aria-label="Derecha"><svg viewBox="0 0 24 24"><path d="M20 12L5 21V3z"/></svg></button></div>
 <div id="c"><b>Casa Calvo Sur</b><span id="cm">Cargando la casa…</span><progress id="cp" max="1" value="0"></progress></div></main>
 <nav><div class="f" id="x" role="group" aria-label="Versión del diseño"><button data-x="0" aria-pressed="true">Planos V3</button><button data-x="1" aria-pressed="false">Mi propuesta</button></div><div class="f" id="q" role="group" aria-label="Piso" hidden></div><div class="f" id="s"></div>
-<div class="f" id="m"><button data-m="tour">Recorrido</button><button data-m="andar">Caminar</button><button data-m="maq">Maqueta</button></div></nav></div>
+<div class="f" id="m"><button data-m="tour">Recorrido</button><button data-m="andar">Caminar</button><button data-m="maq">Maqueta</button><button data-m="foto">Fotos</button></div></nav></div>
 <script type="module">
 import {crear,tourEn,TOUR,DUR,P,THREE} from './casa3d.js';
 const $=i=>document.getElementById(i),v=$('v'),tit=$('t').children;
@@ -69,17 +73,20 @@ function plano(){const g=$('g'),z=Math.max(0,nivel-1)*2.4+1.2;g.innerHTML='<path
 function flecha(){yo?.setAttribute('transform',`translate(${pos.x} ${pos.z}) rotate(${-yaw*180/Math.PI})`)}
 $('g').onclick=e=>{const q=new DOMPoint(e.clientX,e.clientY).matrixTransform($('g').getScreenCTM().inverse()),b=pies;pies=Math.max(0,nivel-1)*2.4;const h=choca(q.x,q.y)?null:suelo(q.x,q.y);if(h===null||Math.abs(h-pies)>.5){pies=b;return}pos.set(q.x,h+1.5,q.y);pies=h;lug=-1;pit=0;sigue(true)};
 function sigue(f){const n=enNivel();if(f||n!==nivel){nivel=n;lug=-1;cap(NIV[n],prop?'Propuesta':'Planos V3');barra();plano();sucio=2}}
+const FOTOS=[['Fachada','fachada'],['Portón','porton'],['Parqueadero','parqueadero'],['Depósitos y moto','depositos'],['Sala','sala'],['Cocina del apartaestudio','apto_cocina'],['Sala del piso 3','apto3_sala'],['Cuarto 2','cuarto2']];let foto=0;
+function verFoto(i){foto=i;const g=$('h').firstChild;g.alt='Imagen de la propuesta: '+FOTOS[i][0];g.onload=()=>{$('h').scrollLeft=($('h').scrollWidth-$('h').clientWidth)/2};g.src='fotos/'+FOTOS[i][1]+'.jpg';cap(FOTOS[i][0],'Propuesta. Desliza para ver los lados');barra();$('s').querySelector('.on')?.scrollIntoView({inline:'center',block:'nearest'})}
 let sl,pl;
 function barra(){const s=$('s'),x=s.scrollLeft,q=$('q');s.textContent=q.textContent='';q.hidden=modo!=='andar';
   if(modo==='tour'){pl=btn(play?'Pausa':'Seguir',false,()=>{play=!play;pl.textContent=play?'Pausa':'Seguir';if(t>=DUR-.1)t=0});sl=document.createElement('input');sl.type='range';sl.id='tiempo';sl.max=DUR;sl.step=.1;sl.value=t;sl.setAttribute('aria-label','Momento del recorrido');sl.oninput=()=>{t=+sl.value;sucio=2};s.append(pl,sl)}
   if(modo==='andar'){NIV.forEach((n,p)=>q.append(btn(n,p===nivel,()=>ir(LUG.findIndex(l=>l[1]===p)))));LUG.forEach((l,i)=>l[1]===nivel&&s.append(btn(l[0],i===lug,()=>ir(i))))}
+  if(modo==='foto')FOTOS.forEach((f,i)=>s.append(btn(f[0],i===foto,()=>verFoto(i))));
   if(modo==='maq')[['Casa completa',4],['Piso 3',3],['Piso 2',2],['Piso 1',1],['Apartaestudio',0],['Parqueadero',-1]].forEach(([n,p])=>s.append(btn(n,p===piso,()=>{piso=p;maq()})));
   s.scrollLeft=x}
 const INFO={4:['Casa Calvo Sur','Tres pisos según los planos V3'],3:['Piso 3','Dos apartamentos'],2:['Piso 2','Alcobas, estudio y taller'],1:['Piso 1','Sala, cocina y habitación aparte'],0:['Apartaestudio','Planos V3: cuarto y baño'],'-1':['Parqueadero','Planos V3: abierto, con zona verde']};
 const INFOB={'-1':['Parqueadero','Propuesta: cerrado, con depósitos y moto'],1:['Piso 1','Propuesta: parqueadero y apartaestudio'],0:['Apartaestudio','Propuesta: cuarto, cocina y baño'],3:['Piso 3','Propuesta: tres cuartos y dos baños al frente'],4:['Casa Calvo Sur','Propuesta: portón nuevo y cambios en pisos 1 y 3']};
 function maq(){casa.ver(...(piso===4?[]:['SITE','L1',...(piso>1?['L2']:[]),...(piso>2?['L3']:[])]));cap(...(prop&&INFOB[piso]||INFO[piso]));dist=piso<1?Math.min(dist,13):Math.max(dist,20);if(piso<1)el=Math.max(el,1.2);if(piso<4){el=Math.max(el,.95)}else el=Math.min(el,.5);barra();sucio=2}
 function pon(m){modo=m;document.querySelectorAll('#m button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));$('p').style.display=m==='andar'?'grid':'none';$('n').style.opacity=0;
-  $('g').style.display=m==='andar'?'block':'none';$('t').style.right=m==='andar'?'112px':'16px';if(m==='andar'){casa.ver();ir(Math.max(0,lug))}else if(m==='maq')maq();else barra();sucio=2}
+  $('h').hidden=m!=='foto';$('x').hidden=m==='foto';$('g').style.display=m==='andar'?'block':'none';$('t').style.right=m==='andar'?'112px':'16px';if(m==='andar'){casa.ver();ir(Math.max(0,lug))}else if(m==='maq')maq();else if(m==='foto')verFoto(foto);else barra();sucio=2}
 document.querySelectorAll('#m button').forEach(b=>b.onclick=()=>casa&&pon(b.dataset.m));
 let espera=false;
 document.querySelectorAll('#x button').forEach(b=>b.onclick=async()=>{const on=b.dataset.x==='1';if(!casa||espera||on===prop)return;espera=true;b.textContent=on?'Cargando…':b.textContent;
@@ -88,7 +95,7 @@ document.querySelectorAll('#x button').forEach(b=>b.onclick=async()=>{const on=b
   catch(e){console.error(e);cap('No se pudo cargar la propuesta','Revisa la conexión y toca de nuevo')}
   if(on)b.textContent='Mi propuesta';espera=false;sucio=2});
 const dd=new Map();let pin=0;
-v.addEventListener('pointerdown',e=>{if(e.target.closest('button,#g'))return;v.setPointerCapture(e.pointerId);dd.set(e.pointerId,[e.clientX,e.clientY]);pin=0});
+v.addEventListener('pointerdown',e=>{if(e.target.closest('button,#g,#h'))return;v.setPointerCapture(e.pointerId);dd.set(e.pointerId,[e.clientX,e.clientY]);pin=0});
 v.addEventListener('pointermove',e=>{const a=dd.get(e.pointerId);if(!a)return;const dx=e.clientX-a[0],dy=e.clientY-a[1];dd.set(e.pointerId,[e.clientX,e.clientY]);sucio=2;
   if(dd.size===2){const[p,q]=[...dd.values()],h=Math.hypot(p[0]-q[0],p[1]-q[1]);if(pin)dist=Math.min(45,Math.max(6,dist*pin/h));pin=h;return}
   if(modo==='maq'){az-=dx*.007;el=Math.min(1.5,Math.max(.12,el+dy*.006))}

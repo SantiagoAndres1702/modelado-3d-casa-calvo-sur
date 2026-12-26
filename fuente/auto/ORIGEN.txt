@@ -1,0 +1,2 @@
+hybrid_body.obj, hybrid_body.mtl, Hybrid.png y Hybrid_Interior.png vienen de https://github.com/osrf/car_demo (paquete prius_description), licencia Apache 2.0: https://www.apache.org/licenses/LICENSE-2.0
+Cambios: vehiculos.py suaviza la carroceria, la lleva a proporciones de hatchback y pone pintura, vidrios y llantas propias.

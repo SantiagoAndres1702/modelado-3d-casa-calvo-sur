@@ -103,7 +103,7 @@ MAT={ # nombre:(color lineal, textura, metros por repeticion, textura con color 
 'blanco':((.86,.86,.85),None,1),'negro':((.02,.02,.022),None,1),'tela':(L_(168,170,170),'tela',.5),'tela2':(L_(205,196,178),'tela',.5),'azul':(L_(34,58,120),'tela',.5),'mostaza':(L_(206,140,48),'tela',.5),'terracota':(L_(178,92,62),'tela',.5),'cortina':(L_(200,116,42),'tela',.5),
 'sabana':((.85,.84,.81),'tela',.5),'roblegris':(L_(168,163,156),'roblegris',.9,1),'tablagris':(L_(141,132,120),'tablagris',1.2,1,.5),'acero':(L_(150,152,153),None,1),'meson':(L_(96,92,84),'meson',.8,1),'gabinete':(L_(78,66,58),'wenge',1.0,1),'metal':(L_(190,192,194),None,1),'planta':(L_(74,116,52),None,1),'flor':(L_(170,52,60),None,1),'maceta':(L_(196,120,84),None,1),'alfombra':(L_(214,207,192),'tela',.8),
 'teja':(L_(178,104,78),'rustico',.6),'verde':(L_(166,186,72),'estuco',2),'vgris':(L_(186,190,188),'rustico',.8),'vecino':(L_(196,190,180),'estuco',3),'ladrillo':(L_(168,98,72),'ladrillo',1.2,1),'vazul':(L_(96,108,126),'estuco',3),'hormigon':(L_(150,148,142),'estuco',2),
-'carro':(L_(198,200,203),None,1),'llanta':((.02,.02,.02),None,1),'faro':(L_(190,24,20),None,1),'vidrio_osc':((.03,.04,.05),None,1),'arte':(L_(64,72,78),'marmol',1.6),'linea':(L_(214,170,40),None,1),'lampara':((1,.98,.95),None,1)}
+'carro':(L_(198,200,203),None,1),'autot':(L_(198,200,203),'auto',1,1),'llanta':((.02,.02,.02),None,1),'faro':(L_(190,24,20),None,1),'vidrio_osc':((.03,.04,.05),None,1),'arte':(L_(64,72,78),'marmol',1.6),'linea':(L_(214,170,40),None,1),'lampara':((1,.98,.95),None,1)}
 MAT={k:(v[0],*((None,1) if len(v)<3 else v[1:3]),*(v[3:] or (0,)),*((0,) if len(v)<5 else ()))[:5] for k,v in MAT.items()}
 names=list(MAT); mi={n:i for i,n in enumerate(names)}
 G={g:bmesh.new() for g in('L1','L2','L3','ROOF','SITE','VEC')+(('TECHO',) if PROP else ())}
@@ -195,8 +195,11 @@ class Pl:
         f=t.faces.new([t.verts.new((x,y,z0)) for x,y in poly]); e=bmesh.ops.extrude_face_region(t,geom=[f]); bmesh.ops.translate(t,vec=(0,0,z1-z0),verts=[v for v in e['geom'] if isinstance(v,bmesh.types.BMVert)])
         bmesh.ops.recalc_face_normals(t,faces=t.faces); s.add(t,m)
     def add(s,t,m):
-        b=G[s.g]; mp={v:b.verts.new(s.M@v.co) for v in t.verts}
-        for f in t.faces: b.faces.new([mp[v] for v in f.verts]).material_index=mi[m]
+        b=G[s.g]; mp={v:b.verts.new(s.M@v.co) for v in t.verts}; ua=t.loops.layers.uv.active if m=='autot' else None; ub=ua and(b.loops.layers.uv.get('AU') or b.loops.layers.uv.new('AU'))
+        for f in t.faces:
+            nf=b.faces.new([mp[v] for v in f.verts]); nf.material_index=mi[m]; nf.smooth=f.smooth
+            if ua:
+                for l0,l1 in zip(f.loops,nf.loops): l1[ub].uv=l0[ua].uv
         t.free()
 W={g:Pl(g,0,0) for g in G}
 # ventanas: marco y vidrio
@@ -224,10 +227,10 @@ for l,x0,y0,x1,y1,h in VANO:
     p=W[f'L{l+1}']; z=l*N; t=.05; m='puerta' if not(l==0 and y0<.1) else 'marcob'
     if x1-x0>y1-y0:
         for a in(x0,x1-t): p.box(m,a,y0-.012,z,t,y1-y0+.024,h)
-        p.box(m,x0,y0-.012,z+h-t,x1-x0,y1-y0+.024,t)
+        p.box(m,x0+t,y0-.012,z+h-t,x1-x0-2*t,y1-y0+.024,t)
     else:
         for a in(y0,y1-t): p.box(m,x0-.012,a,z,x1-x0+.024,t,h)
-        p.box(m,x0-.012,y0,z+h-t,x1-x0+.024,y1-y0,t)
+        p.box(m,x0-.012,y0+t,z+h-t,x1-x0+.024,y1-y0-2*t,t)
 VELO=[]
 def cortina(l,a0,a1,c,z0,z1,eje='x',lados=True,m='cortina'):
     'velo translucido (lo dibuja el visor) y cortinas laterales'
@@ -276,7 +279,7 @@ def newstair(g,z,nl,dx,rt):
 newstair('L1',0,5,0,N/15); newstair('L2',N,4,-.1,N/14)
 # mobiliario
 def sofa(g,x,y,z,r,L=1.8,m='tela',c='mostaza'):
-    p=Pl(g,x,y,z,r); p.box(m,0,0,.1,L,.82,.3,.04); p.box(m,0,.6,.3,L,.22,.5,.06)
+    p=Pl(g,x,y,z,r); p.box(m,.015,.015,.1,L-.03,.79,.29,.04); p.box(m,.012,.6,.3,L-.024,.21,.5,.06)
     for a in(0,L-.16): p.box(m,a,0,.1,.16,.82,.5,.05)
     n=2 if L<2 else 3
     for i in range(n): p.box(m,.17+i*(L-.34)/n,.02,.4,(L-.36)/n,.58,.13,.05)
@@ -459,32 +462,27 @@ def lado(p,m,pts,y0,y1,bev=.03):
     t=bmesh.new(); f=t.faces.new([t.verts.new((x,y0,z)) for x,z in pts]); e=bmesh.ops.extrude_face_region(t,geom=[f]); bmesh.ops.translate(t,vec=(0,y1-y0,0),verts=[v for v in e['geom'] if isinstance(v,bmesh.types.BMVert)]); bmesh.ops.recalc_face_normals(t,faces=t.faces)
     if bev: bmesh.ops.bevel(t,geom=t.edges[:],offset=bev,segments=2,affect='EDGES',profile=.6)
     p.add(t,m)
-p=Pl('L1',2.92,-2.11,0,180) if PROP else Pl('L1',3.9,-2.22,0,180)
-lado(p,'carro',[(-1.95,.3),(1.93,.3),(1.97,.62),(1.88,.8),(1.0,.98),(.85,1.0),(-1.55,1.02),(-1.9,.95),(-1.97,.6)],-.84,.84,.09)
-lado(p,'vidrio_osc',[(1.02,.96),(.28,1.40),(-1.0,1.43),(-1.62,1.0)],-.74,.74,.07)
-lado(p,'carro',[(.34,1.385),(.2,1.45),(-1.0,1.475),(-1.3,1.36),(-1.0,1.42)],-.68,.68,.02)
-for y in(-.765,.735):
-    lado(p,'carro',[(-.32,.98),(-.22,.98),(-.22,1.43),(-.32,1.43)],y,y+.03,0); lado(p,'carro',[(1.05,.97),(.33,1.41),(.27,1.41),(.96,.97)],y,y+.03,0); lado(p,'carro',[(-1.65,.98),(-1.38,.98),(-1.0,1.42),(-1.08,1.43)],y,y+.03,0)
-for y in(-.86,.72): p.box('faro',-1.93,y,.78,.2,.14,.3,.04); p.box('blanco',1.55,y+(.02 if y<0 else -.02),.66,.32,.14,.13,.04); p.box('carro',.62,y*1.12 if y<0 else .84,.98,.14,.16,.12,.04)
-for a in(-1.24,1.26):
-    for b_ in(-.86,.68):
-        for R_,d_,m_ in((.31,.18,'llanta'),(.2,.195,'metal'),(.06,.205,'negro')):
-            t=bmesh.new(); bmesh.ops.create_cone(t,cap_ends=True,segments=22,radius1=R_,radius2=R_,depth=d_); bmesh.ops.transform(t,matrix=Matrix.Translation((a,b_+.09,.31))@Matrix.Rotation(math.pi/2,4,'X'),verts=t.verts); p.add(t,m_)
-        for k in range(5):
-            an=k*2*math.pi/5
-            for yy in(b_-.012,b_+.182): p.bar('negro',(a+.08*math.cos(an+.6),yy,.31+.08*math.sin(an+.6)),(a+.17*math.cos(an+.6),yy,.31+.17*math.sin(an+.6)),.018)
+p=Pl('L1',2.92,-2.11,0,0) if PROP else Pl('L1',3.95,-2.22,0,180)
+# carroceria real simplificada (ver vehiculos.py); el material de cada cara sale de su textura
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); from vehiculos import auto
+AUTO=os.path.join(os.path.dirname(os.path.abspath(__file__)),'auto'); esc=bpy.context.scene
+for o in auto(AUTO,esc,Matrix.Identity(4),fino=False):
+    e=o.evaluated_get(bpy.context.evaluated_depsgraph_get()); me=e.to_mesh(); t=bmesh.new(); t.from_mesh(me); t.transform(o.matrix_world); mm=o.data.materials[0].name
+    if 'pintura' in mm: p.add(t,'autot')
+    else: p.add(t,'vidrio_osc' if 'vidrio' in mm else 'llanta' if 'goma' in mm else 'metal' if 'rin' in mm else 'negro')
+    e.to_mesh_clear()
 # parqueadero cerrado y depositos (propuesta). Interior del DWG: x .30-6.25, y -3.45-0; cupo del DWG: x .42-5.42, y -3.31--.91
 if PROP:
     g=W['L1']; yp=-3.45; hp=2.2
     for x0,y0,a_,b_ in((.42,-3.31,5.0,.06),(.42,-.97,5.0,.06),(.42,-3.31,.06,2.4),(5.36,-3.31,.06,2.4)): g.box('blanco',x0,y0,.002,a_,b_,.004)
     def hoja_porton(x0,x1,puerta=False):
         L_h=x1-x0
-        for a in(x0+.01,x1-.07): g.box('marcob',a,yp+.02,.03,.06,.08,hp-.05)
-        for h in(.03,1.18,1.86,hp-.07): g.box('marcob',x0+.01,yp+.02,h,L_h-.02,.08,.05)
-        for k in range(9): g.box('marcob',x0+.07,yp+.035,.09+k*.121,L_h-.14,.045,.112)          # parte baja ciega
-        m_=(x0+x1)/2
-        reja('L1',x0+.07,x1-.07,yp+.035,1.23,1.86,4 if puerta else 6,1)  # mismo dibujo de la reja del balcon
-        OPAL.append(('L1',[(x0+.07,yp+.06,1.23),(x1-.07,yp+.06,1.23),(x1-.07,yp+.06,1.86),(x0+.07,yp+.06,1.86)]))
+        # casi todo vidrio satinado: perfiles de 4,5 cm, zocalo de 22 cm y lamina de 0,27 a 1,88 m
+        for a in(x0+.008,x1-.053): g.box('marcob',a,yp+.02,.03,.045,.07,hp-.05)
+        for h in(.225,1.88,hp-.065): g.box('marcob',x0+.012,yp+.025,h,L_h-.024,.06,.045)
+        g.box('marcob',x0+.05,yp+.035,.03,L_h-.1,.045,.2)
+        reja('L1',x0+.053,x1-.053,yp+.035,1.25,1.88,4 if puerta else 6,1)  # mismo dibujo de la reja del balcon, solo arriba
+        OPAL.append(('L1',[(x0+.053,yp+.06,.27),(x1-.053,yp+.06,.27),(x1-.053,yp+.06,1.88),(x0+.053,yp+.06,1.88)]))
         for k in range(4): lado(g,'marcob',[(x0+.07,1.92+k*.056),(x1-.07,1.92+k*.056),(x1-.07,1.95+k*.056),(x0+.07,1.95+k*.056)],yp+.03,yp+.09,0)  # rejilla de ventilacion
         if puerta: g.box('negro',x0+.1,yp-.03,1.0,.03,.05,.16); g.box('negro',x0+.1,yp+.1,1.0,.03,.05,.16)
     for k in range(4): hoja_porton(.3+k*1.28,.3+(k+1)*1.28)
@@ -561,6 +559,8 @@ for g,b in G.items():
         s_=MAT[names[f.material_index]][2]; n=f.normal; a=max(range(3),key=lambda i:abs(n[i]))
         for L in f.loops:
             c=L.vert.co; L[uv].uv=((c.x,c.y) if a==2 else (c.y,c.z) if a==0 else (c.x,c.z)); L[uv].uv/=s_
+            if names[f.material_index]=='autot': L[uv].uv=L[b.loops.layers.uv['AU']].uv
+    if 'AU' in b.loops.layers.uv: b.loops.layers.uv.remove(b.loops.layers.uv['AU'])
     b.to_mesh(me); 
     for m in mats: me.materials.append(m)
     o=bpy.data.objects.new(g,me); sc.collection.objects.link(o); objs.append(o); print(g,len(me.polygons))
@@ -568,7 +568,7 @@ import json
 json.dump({'mat':MAT,'glass':GL,'velo':VELO,'solid':[[float(v) for v in b] for b in allb+SOLX],'luz':LUZ,'opal':OPAL},open(f'{OUT}/datos.json','w'))
 # ---------- luz y horneado
 if OPAL: # la lamina opalina difunde el sol: solo participa en el calculo de luz
-    me=bpy.data.meshes.new('opal'); vs=[p for _,q_ in OPAL for p in q_]; me.from_pydata(vs,[],[tuple(range(4*k,4*k+4)) for k in range(len(OPAL))]); m=bpy.data.materials.new('opal'); m.use_nodes=True; nt=m.node_tree; tr=nt.nodes.new('ShaderNodeBsdfTranslucent'); tr.inputs[0].default_value=(.8,.82,.82,1); nt.links.new(tr.outputs[0],nt.nodes['Material Output'].inputs[0]); me.materials.append(m); sc.collection.objects.link(bpy.data.objects.new('opal',me))
+    me=bpy.data.meshes.new('opal'); vs=[p for _,q_ in OPAL for p in q_]; me.from_pydata(vs,[],[tuple(range(4*k,4*k+4)) for k in range(len(OPAL))]); m=bpy.data.materials.new('opal'); m.use_nodes=True; nt=m.node_tree; tr=nt.nodes.new('ShaderNodeBsdfTranslucent'); tr.inputs[0].default_value=(.88,.90,.90,1); nt.links.new(tr.outputs[0],nt.nodes['Material Output'].inputs[0]); me.materials.append(m); sc.collection.objects.link(bpy.data.objects.new('opal',me))
 su=bpy.data.lights.new('sol','SUN'); su.energy=3.0; su.angle=.05; su.color=(1,.94,.84); so=bpy.data.objects.new('sol',su); so.rotation_euler=(math.radians(46),0,math.radians(32)); sc.collection.objects.link(so)
 wo=bpy.data.worlds.new('w'); sc.world=wo; wo.use_nodes=True; wo.node_tree.nodes['Background'].inputs[0].default_value=(.62,.78,1,1); wo.node_tree.nodes['Background'].inputs[1].default_value=.95
 for l,x,y,p_ in LUZ:
