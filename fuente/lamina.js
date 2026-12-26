@@ -8,7 +8,7 @@ const CFG={P:{piso:1,alzado:true,luz:1.35,titulo:'Parqueadero y zona de depósit
 1:{piso:1,luz:1.55,titulo:'Apartaestudio tipo loft, piso 1: planos V3 y propuesta',X0:3.4,X1:6.7,Y0:6.6,Y1:15.0,K:200,
  fotos:[[[4.45,11.4,1.55],[5.4,8.3,.8]],[[4.4,7.85,1.55],[5.1,11.5,1.15]],[[4.4,9.3,1.5],[5.9,10.8,1.0]]],
  a:({h,v,n})=>h(3.81,6.25,8.02,'2,44')+n(4.41,13.6,'Patio')+n(5.68,13.62,'Baño')+v(6.72,7.74,11.97,'4,23')+v(6.72,12.86,14.55,'1,69')+n(5.05,10.0,'Cuarto','10,9 m²'),
- b:({h,v,n})=>n(4.41,13.6,'Patio')+n(5.68,13.62,'Baño')+h(3.81,6.25,7.95,'2,44')+v(6.72,7.74,11.97,'4,23')+v(6.72,12.86,14.55,'1,69')+h(5.02,6.24,9.74,'1,22')+v(4.96,10.27,11.39,'1,12')+n(4.62,9.35,'Loft','10,9 m²'),
+ b:({h,v,n})=>n(4.41,13.6,'Patio')+n(5.68,13.62,'Baño')+h(3.81,6.25,11.05,'2,44')+v(6.72,7.74,11.97,'4,23')+v(6.72,12.86,14.55,'1,69')+h(5.02,6.24,9.74,'1,22')+v(4.72,10.27,11.39,'1,12')+n(4.62,8.75,'Loft','10,9 m²'),
  cambia:['Un solo ambiente de 10,9 m²: sin pared entre la cama y la cocina.','Una barra baja de 1,22 m separa los dos usos, sirve de mesa y deja pasar la luz.','La cocina queda al fondo, junto al patio y cerca de las tuberías del baño.','Ventana nueva de 0,72 × 0,95 m hacia el patio: ahora ilumina todo el espacio.','Clóset de 1,90 m de largo y 2,20 m de alto.','El baño, el patio, la escalera y los muros exteriores quedan igual.'],
  revisar:['Si el muro del patio permite abrir la ventana.','Agua, desagüe, gas y salida de la campana.','Que la campana saque el aire afuera: la cama comparte el espacio con la cocina.','Área y ventilación mínimas para un apartaestudio según la norma local.']},
 3:{piso:3,luz:1.2,titulo:'Apartamento del frente, piso 3: planos V3 y propuesta',X0:-.1,X1:4.7,Y0:-.95,Y1:11.5,K:135,

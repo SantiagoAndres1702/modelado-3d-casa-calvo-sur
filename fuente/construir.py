@@ -425,7 +425,7 @@ sofa('L3',3.68+.82,8.95,z,90,1.8,'tela2','terracota'); cortina(2,3.0,4.75,12.36,
 wc('L3',5.42,13.2,z,-90); shower('L3',6.54,14.64,z,180,1.33,1.05); mampara('L3',5.21,6.54,13.58,z); sink('L3',6.54,12.85,z,90,.45,.38)
 # lamparas
 LUZ=[(0,1.9,2,9),(0,1.7,8.7,14),(0,1.6,12.9,7),(0,2.9,5.2,5),(0,5.0,2.2,9),(0,4.2,5.8,5),(0,5.6,5.2,5),(0,5.0,9.4,10),(0,5.7,13.4,3),(1,2.0,1.4,11),(1,5.1,1.8,13),(1,2.95,5.2,7),(1,1.35,9,10),(1,1.6,13.3,7),(1,4.4,9.6,13),(1,4.05,6.3,2.5),(1,5.6,12.4,3.5),(1,5.6,5.0,6),(2,1.9,.5,8),(2,5.6,2.6,14),(2,2.9,4.6,7),(2,1.1,3.0,4),(2,1.3,5.2,5),(2,1.4,7,2.5),(2,1.0,8.2,2.5),(2,1.9,10.1,9),(2,1.4,13.1,9),(2,5.3,9.2,13),(2,4.7,11.9,4),(2,5.8,13.3,3.5),(2,4.05,5.6,3),(2,5.4,6.3,8),(2,5.4,0,3)]
-if PROP: LUZ.remove((0,5.0,9.4,10)); LUZ+=[(0,4.9,8.7,8),(0,4.85,10.8,8)]; LUZ=[l for l in LUZ if l[:3] not in((2,1.1,3.0),(2,1.3,5.2),(2,1.4,7),(2,1.0,8.2),(2,1.9,10.1))]+[(2,1.9,4.05,6),(2,1.9,5.05,6),(2,.7,7.5,2.5),(2,1.9,7.5,2.5),(2,1.85,10.6,9)]
+if PROP: LUZ[LUZ.index((0,5.0,9.4,10))]=(0,5.0,9.4,10); LUZ=[l for l in LUZ if l[:3] not in((2,1.1,3.0),(2,1.3,5.2),(2,1.4,7),(2,1.0,8.2),(2,1.9,10.1))]+[(2,1.9,4.05,6),(2,1.9,5.05,6),(2,.7,7.5,2.5),(2,1.9,7.5,2.5),(2,1.85,10.6,9)]
 for l,x,y,_ in LUZ: W[f'L{l+1}'].cyl('lampara',x,y,l*N+T-.025,.13,.02,n=20)
 # exterior: calle de las fotos
 def tejas(g,x0,x1,y0,y1,z0,z1,paso=.19,m='teja',r0=.085):
@@ -575,6 +575,8 @@ su=bpy.data.lights.new('sol','SUN'); su.energy=3.0; su.angle=.05; su.color=(1,.9
 wo=bpy.data.worlds.new('w'); sc.world=wo; wo.use_nodes=True; wo.node_tree.nodes['Background'].inputs[0].default_value=(.62,.78,1,1); wo.node_tree.nodes['Background'].inputs[1].default_value=.95
 for l,x,y,p_ in LUZ:
     a=bpy.data.lights.new('l','AREA'); a.shape='DISK'; a.size=.5; a.energy=p_*3.0; a.color=(1,.975,.94); o=bpy.data.objects.new('l',a); o.location=(x,y,l*N+T-.05); sc.collection.objects.link(o)
+if PROP: # lámparas colgantes sobre la barra del loft y luz de la campana
+    for x,y,z in((5.35,10.05,1.48),(5.9,10.05,1.48),(4.8,11.72,1.48)): a=bpy.data.lights.new('l','AREA'); a.shape='DISK'; a.size=.16; a.energy=5; a.color=(1,.94,.84); o=bpy.data.objects.new('l',a); o.location=(x,y,z); sc.collection.objects.link(o)
 bpy.ops.wm.save_as_mainfile(filepath=f'{OUT}/casa.blend')
 if '--bake' in sys.argv:
     i=sys.argv.index('--bake'); size,sp=int(sys.argv[i+1]),int(sys.argv[i+2]); import time; t0=time.time()
