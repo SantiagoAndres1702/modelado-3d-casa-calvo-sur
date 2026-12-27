@@ -10,6 +10,7 @@ D,ACT,TEX,OUT,VISTA=sys.argv[1:6]; W,H,SP=[int(v) for v in(sys.argv[6:9] or(960,
 # nombre: camara, punto, focal mm (sensor 36), exposicion, corrimiento vertical
 V={
 'fachada':((.2,-12.6,1.65),(3.5,0,1.65),25,-.45,.13),
+'frente':((2.2,-13.2,1.65),(3.4,0,1.65),27,-.45,.15),
 'porton':((2.0,-7.4,1.6),(3.5,-3.4,1.6),24,-.45,.02),
 'parqueadero':((5.95,-.32,1.55),(1.6,-2.75,1.55),17,1.1,-.03),
 'depositos':((5.1,4.35,1.5),(4.95,.3,1.5),19,1.0,-.03),
@@ -40,7 +41,7 @@ for o in list(bpy.data.objects):
     if o.name.startswith('opal') or(o.type=='LIGHT' and o.data.type=='SUN'): bpy.data.objects.remove(o)
 # ---------- materiales: rugosidad, brillo de barniz, relieve (m)
 R={'muro':(.75,0,.0006),'murocrema':(.75,0,.0006),'cielo':(.85,0,.0006),'fachada':(.85,0,.002),'estriada':(.85,0,.010),'arenisca':(.8,0,.003),'bloque':(.75,0,.005),'piedra':(.85,0,.008),
-'granito':(.16,0,0),'listones':(.32,.2,.0006),'robleclaro':(.38,.08,.0008),'robleoscuro':(.4,.1,.0006),'cieloraso':(.45,0,.003),'ceramica':(.25,.2,.001),'ocre':(.25,.2,.001),'loseta':(.5,.1,.0022),'gres':(.6,0,.002),'marmol':(.12,0,0),'marmolb':(.12,0,0),'porcelana':(.12,0,.0004),
+'granito':(.16,0,0),'listones':(.32,.2,.0006),'robleclaro':(.38,.08,.0008),'robleoscuro':(.4,.1,.0006),'bronce':(.42,0,0),'marfil':(.4,0,0),'frente':(.88,0,.0012),'liston':(.5,.05,.0006),'cieloraso':(.45,0,.003),'ceramica':(.25,.2,.001),'ocre':(.25,.2,.001),'loseta':(.5,.1,.0022),'gres':(.6,0,.002),'marmol':(.12,0,0),'marmolb':(.12,0,0),'porcelana':(.12,0,.0004),
 'azgris':(.12,0,.0008),'azoscuro':(.12,0,.0008),'azbeige':(.12,0,.0008),'azblanco':(.1,0,.0008),'cenefa':(.15,0,.0006),'veteado':(.15,0,.0004),'baldosa':(.35,0,.001),'deck':(.9,0,.002),'techo':(.9,0,.002),'acera':(.85,0,.006),'calle':(.88,0,.006),
 'marco':(.35,0,0),'marcob':(.3,0,0),'puerta':(.38,.15,.0006),'roble':(.4,.15,.0006),'nogal':(.38,.2,.0006),'crema':(.5,0,0),'blanco':(.35,0,0),'negro':(.35,0,0),'roblegris':(.45,0,.0006),'tablagris':(.35,0,.0008),'meson':(.18,0,0),'gabinete':(.35,.1,.0006),
 'teja':(.8,0,.004),'ladrillo':(.85,0,.006),'lampara':(.5,0,0),'maceta':(.75,0,0),'arte':(.4,0,0),'llanta':(.7,0,0),'faro':(.15,1,0),'vidrio_osc':(.04,0,0),'corte':(.8,0,0)}
@@ -60,7 +61,7 @@ for n,(col,tx,_,propio,br) in MAT.items():
         if n in OSC: # el tono de camara aclara las maderas rojizas: se devuelven a su color
             q=N('ShaderNodeVectorMath',operation='MULTIPLY'); L(src,q.inputs[0]); q.inputs[1].default_value=OSC[n]; src=q.outputs[0]
         if not propio:
-            q=N('ShaderNodeVectorMath',operation='MULTIPLY'); L(src,q.inputs[0]); q.inputs[1].default_value=[v*1.2 for v in col]; src=q.outputs[0]
+            q=N('ShaderNodeVectorMath',operation='MULTIPLY'); L(src,q.inputs[0]); q.inputs[1].default_value=[v*(1.06 if n=='frente' else 1.2) for v in col]; src=q.outputs[0]
     geo=N('ShaderNodeNewGeometry')
     # variacion suave a gran escala: nada en la realidad tiene un color perfectamente parejo
     no=N('ShaderNodeTexNoise'); no.inputs['Scale'].default_value=1.7; no.inputs['Detail'].default_value=6; L(geo.outputs['Position'],no.inputs['Vector'])
@@ -152,7 +153,7 @@ siembra([c for c in verde if cerca(c[0],9)],hm,2600,.075,'hoja',120000);
 if not dentro: siembra(arbol,hm,900,.12,'hoja',150000); siembra(pasto,gm,9000,.055,'pasto',170000)
 # ---------- carro real en el cupo (5,00 x 2,40 del DWG)
 L1=bpy.data.objects['L1']
-if VISTA in('fachada','porton','parqueadero','depositos','sala'):
+if VISTA in('fachada','frente','porton','parqueadero','depositos','sala'):
     quita(L1,lambda f,n:-3.2<f.calc_center_median().y<-1.05 and .6<f.calc_center_median().x<5.3 and(n in('carro','autot','llanta','faro','vidrio_osc','metal','negro') or(n in('blanco','marcob') and f.calc_center_median().z>.05)))
     auto(ACT,sc,Matrix.Translation((2.92,-2.11,.012)))
     quita(L1,lambda f,n:.32<f.calc_center_median().y<2.26 and 5.42<f.calc_center_median().x<6.22 and .012<f.calc_center_median().z<1.25 and n in('llanta','metal','faro','negro','blanco'))

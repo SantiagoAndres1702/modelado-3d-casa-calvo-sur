@@ -5,6 +5,9 @@ Solo exporta y hornea lo que cambia: piso 1, piso 3 y cubierta."""
 import bpy, bmesh, sys, math, numpy as np, os
 from mathutils import Matrix, Vector
 PROP='--propuesta' in sys.argv
+FAC=(int(sys.argv[sys.argv.index('--fachada')+1]) if '--fachada' in sys.argv else 1) if PROP else 0  # diseño de fachada: 1 bronce y madera clara (elegida), 2 bronce y piedra, 3 clasica clara, 4 contraste con madera rojiza
+OSCURA=FAC==4; FAC=1 if OSCURA else FAC
+FM={0:'marcob',1:'bronce',2:'bronce',3:'marfil'}[FAC]  # metal del porton, ventanas del frente y barandas
 OUT=sys.argv[1]; os.makedirs(OUT,exist_ok=True)
 N=2.40; T=2.25            # entrepiso (niveles del Revit) y altura libre
 OX=-0.15                  # el DWG del piso 2 está corrido 15 cm
@@ -101,6 +104,7 @@ MAT={ # 'murocrema': pintura elegida para los cuartos del piso 2, medida en la f
 'estriada':(L_(190,172,142),'estriada',1.5,1),'arenisca':(L_(200,157,102),'arenisca',1.6,1),'bloque':(L_(222,221,216),'bloque',1.4,1),'piedra':(L_(192,173,143),'piedra',1.2,1),
 'granito':(L_(145,138,128),'granito',1.2,1,.8),'listones':(L_(132,82,55),'listones',1.2,1,.55),'cieloraso':(L_(90,66,46),'cieloraso',1.2,1),'ceramica':(L_(170,112,69),'ceramica',1.0,1,.7),'ocre':(L_(202,152,94),'ocre',1.0,1,.6),
 'robleclaro':(L_(182,158,128),'robleclaro',2.44,1,.3),'robleoscuro':(L_(122,102,77),'robleoscuro',1.2,1),
+'bronce':(L_(62,54,47) if OSCURA else L_(92,77,63),None,1),'marfil':(L_(236,228,210),None,1),'frente':(L_(226,214,194) if OSCURA else L_(207,191,165),'estuco',1.6),'liston':(L_(150,104,68),'caoba',1.0) if OSCURA else (L_(150,112,76),'veta',1.2),
 'loseta':(L_(166,95,75),'loseta',.8,1),'gres':(L_(155,94,66),'gres',1.0,1),'marmol':(L_(208,208,206),'marmol',1.2,1,.6),'marmolb':(L_(216,208,192),'azbeige',1.2,1,.6),'porcelana':(L_(232,232,229),'azblanco',1.4,1,.6),
 'azgris':(L_(202,203,204),'azgris',1.0,1),'azoscuro':(L_(116,126,132),'azoscuro',1.0,1),'azbeige':(L_(224,215,198),'azbeige',1.0,1),'azblanco':(L_(234,235,233),'azblanco',1.0,1),'cenefa':(L_(205,194,174),'cenefa',.5,1),'veteado':(L_(236,233,227),'veteado',.8,1),
 'baldosa':(L_(222,221,216),'baldosa',1.2),'deck':(L_(160,155,146),'estuco',2),'techo':(L_(168,165,160),'estuco',2),'acera':(L_(172,168,160),'adoquin',2.4),'calle':(L_(98,98,99),'estuco',3),'cesped':((.16,.27,.08),'cesped',3),'corte':((.10,.13,.16),None,1),
@@ -110,6 +114,7 @@ MAT={ # 'murocrema': pintura elegida para los cuartos del piso 2, medida en la f
 'teja':(L_(178,104,78),'rustico',.6),'verde':(L_(166,186,72),'estuco',2),'vgris':(L_(186,190,188),'rustico',.8),'vecino':(L_(196,190,180),'estuco',3),'ladrillo':(L_(168,98,72),'ladrillo',1.2,1),'vazul':(L_(96,108,126),'estuco',3),'hormigon':(L_(150,148,142),'estuco',2),
 'carro':(L_(198,200,203),None,1),'autot':(L_(198,200,203),'auto',1,1),'llanta':((.02,.02,.02),None,1),'faro':(L_(190,24,20),None,1),'vidrio_osc':((.03,.04,.05),None,1),'arte':(L_(64,72,78),'marmol',1.6),'linea':(L_(214,170,40),None,1),'lampara':((1,.98,.95),None,1)}
 MAT={k:(v[0],*((None,1) if len(v)<3 else v[1:3]),*(v[3:] or (0,)),*((0,) if len(v)<5 else ()))[:5] for k,v in MAT.items()}
+if not FAC: [MAT.pop(k) for k in('bronce','marfil','frente','liston')]
 if not PROP: [MAT.pop(k) for k in('murocrema','robleclaro','robleoscuro')]
 names=list(MAT); mi={n:i for i,n in enumerate(names)}
 G={g:bmesh.new() for g in('L1','L2','L3','ROOF','SITE','VEC')+(('TECHO',) if PROP else ())}
@@ -137,9 +142,9 @@ def matfor(ax,sg,zi,x,y,z):
     if ax==1 and sg<0 and y<.1:
         if z<T: return 'estriada'
         if z<N+T: return 'arenisca' if N<z<SILL and (.58<x<3.48 or 3.78<x<6.08) else 'estriada'
-        return 'bloque'
+        return 'frente' if FAC else 'bloque'
     if y<0 and z<N+T: return 'estriada'
-    return 'bloque' if y>11 or z>N+T else 'fachada'
+    return 'frente' if FAC and z>N+T else 'bloque' if y>11 or z>N+T else 'fachada'
 def greedy(K,emit):
     K=K.copy()
     for i in range(K.shape[0]):
@@ -227,7 +232,7 @@ W={g:Pl(g,0,0) for g in G}
 for l,x0,y0,x1,y1,z0,z1,mu in GLASS:
     p=W[f'L{l+1}']; hor=(x1-x0)>(y1-y0); f=.045
     a0,a1=(x0,x1) if hor else (y0,y1); c=(y0+y1)/2 if hor else (x0+x1)/2
-    mm='marcob' if hor and y0<1 else 'marco'
+    mm=FM if hor and y0<1 else 'marco'
     def b(a,z,la,lz,t=.06): p.box(mm,*((a,c-t/2,z,la,t,lz) if hor else (c-t/2,a,z,t,la,lz)))
     b(a0,z0,a1-a0,f);b(a0,z1-f,a1-a0,f)
     for i in range(mu+1): b(a0+(a1-a0-f)*i/mu,z0+f,f,z1-z0-2*f)
@@ -470,11 +475,11 @@ def reja(g,x0,x1,y,z0,z1,nx,nz=1,m='marcob',motivo=3):
     p=W[g]; dx=(x1-x0)/nx; dz=(z1-z0)/nz
     for i in range(nx+1): p.bar(m,(x0+i*dx,y,z0),(x0+i*dx,y,z1),.008)
     for k in range(nz+1): p.bar(m,(x0,y,z0+k*dz),(x1,y,z0+k*dz),.013)
-    for i in range(1,nx,motivo):
+    for i in range(1,nx if motivo<50 else 0,motivo):
         for k in range(nz):
             if (i//motivo+k)%2 and nz>1: continue
             a,b_=x0+(i-1)*dx,x0+(i+1)*dx; c,d=z0+k*dz,z0+(k+1)*dz; p.bar(m,(a,y,c),(b_,y,d),.006); p.bar(m,(a,y,d),(b_,y,c),.006); aro(g,m,(a+b_)/2,y,(c+d)/2,min(dx,dz/2)*.55)
-reja('L3',3.95,6.85,-.8,z+.45,z+.95,20,1); plant('L3',6.8,-.3,z,1); acapulco('L3',4.75,.1,z,200); acapulco('L3',6.1,.1,z,165); table('L3',5.45,-.2,z,.4,.4,.5)
+reja('L3',3.95,6.85,-.8,z+.45,z+.95,26 if FAC in(1,2) else 20,1,FM,3 if FAC in(0,3) else 99); plant('L3',6.8,-.3,z,1); acapulco('L3',4.75,.1,z,200); acapulco('L3',6.1,.1,z,165); table('L3',5.45,-.2,z,.4,.4,.5)
 if not PROP:
     table('L3',.55,2.95,z,.65,1.3); chair('L3',1.1,2.95,z,-90); W['L3'].box('negro',.3,2.7,z+.86,.03,.5,.32); W['L3'].box('roble',.16,2.3,z+1.5,.22,1.4,.03)
     bed('L3',.68,4.05,z,0,1.0,1.85,'terracota'); 
@@ -520,8 +525,21 @@ def tejasy(g,y0,y1,xc,z,s_):
     for i in range(k):
         t=bmesh.new(); bmesh.ops.create_cone(t,cap_ends=True,segments=10,radius1=.085,radius2=.095,depth=.36); bmesh.ops.transform(t,matrix=Matrix.Translation((xc+s_*.12,y0+(i+.5)*(y1-y0)/k,z+.05))@Matrix.Rotation(s_*math.radians(105),4,'Y'),verts=t.verts); W[g].add(t,'teja')
 if not PROP: tejasy('L1',-3.0,-.95,.15,2.04,1); tejasy('L1',-3.0,-.95,6.4,2.04,-1)
-tejas('ROOF',0,7.3,-.72,-1.06,P+.66,P+.53)
-W['ROOF'].box('techo',0,-.9,P+.5,7.3,.25,.06)
+if FAC in(1,2): W['ROOF'].box('bronce',-.03,-1.0,P+.52,7.36,.32,.1)  # remate recto y delgado
+else: tejas('ROOF',0,7.3,-.72,-1.06,P+.66,P+.53); W['ROOF'].box('techo',0,-.9,P+.5,7.3,.25,.06)
+if FAC: # frente del piso 3: ventana y balcon reunidos en una sola franja
+    g=W['L3']; z=2*N; a,b_,c,d=.72,6.93,z+.37,z+2.12
+    if FAC<3:
+        for q0 in((a,-1.0,c,b_-a,.13,.05),(a,-1.0,d,b_-a,.13,.05),(a,-1.0,c,.05,.13,d-c+.05),(b_-.05,-1.0,c,.05,.13,d-c+.05)): g.box('bronce',*q0)
+    if FAC==1: # listones verticales entre ventana y balcon y bajo la ventana
+        g.box('bronce',.77,-.885,c+.05,2.63,.015,1.05-.42); g.box('bronce',3.4,-.885,c+.05,.55,.015,d-c-.05)
+        n=24
+        for i in range(n): g.box('liston',.79+i*(2.6/n),-.935,c+.05,.06,.05,1.05-.42)
+        for i in range(5): g.box('liston',3.41+i*.1083,-.935,c+.05,.06,.05,d-c-.05)
+    else: # paneles de piedra miel, como los del piso 2
+        g.box('arenisca',.8,-.9,z+.45,2.6,.03,.57)
+        if FAC==2: g.box('arenisca',3.44,-.9,z+.45,.47,.03,d-z-.47)
+    if FAC==3: g.box('marfil',.72,-.93,z+1.0,2.76,.06,.05)
 # reja principal y ventana del antejardin
 for a,b_ in(() if PROP else ((1.83,2.9),(2.94,4.0),(4.04,5.1),(5.14,6.22))): reja('L1',a,b_,-3.36,.06,1.98,4,3)
 if not PROP: reja('L1',.55,1.35,-3.35,.75,1.6,6,2); W['L1'].box('marcob',3.86,-3.4,.75,.22,.05,.5)
@@ -555,27 +573,37 @@ if PROP:
     def hoja_porton(x0,x1,puerta=False):
         L_h=x1-x0
         # casi todo vidrio satinado: perfiles de 4,5 cm, zocalo de 22 cm y lamina de 0,27 a 1,88 m
-        for a in(x0+.008,x1-.053): g.box('marcob',a,yp+.02,.03,.045,.07,hp-.05)
-        for h in(.225,1.88,hp-.065): g.box('marcob',x0+.012,yp+.025,h,L_h-.024,.06,.045)
-        g.box('marcob',x0+.05,yp+.035,.03,L_h-.1,.045,.2)
-        reja('L1',x0+.053,x1-.053,yp+.035,1.25,1.88,4 if puerta else 6,1)  # mismo dibujo de la reja del balcon, solo arriba
+        for a in(x0+.008,x1-.053): g.box(FM,a,yp+.02,.03,.045,.07,hp-.05)
+        for h in(.225,1.88,hp-.065): g.box(FM,x0+.012,yp+.025,h,L_h-.024,.06,.045)
+        g.box(FM,x0+.05,yp+.035,.03,L_h-.1,.045,.2)
+        if OSCURA: # barras verticales finas en todo el porton
+            n=round((x1-x0-.106)/.105); [g.box(FM,x0+.053+i*(x1-x0-.106)/n-.007,yp+.03,.27,.014,.022,1.61) for i in range(1,n)]
+        elif FAC==1 and puerta: # puerta peatonal en listones tipo madera, separados para que pase la luz
+            n=9; [g.box('liston',x0+.058+i*(x1-x0-.11)/n,yp+.02,.27,.05,.035,1.61) for i in range(n)]
+        elif FAC==1: # lineas horizontales finas, como las estrias de la piedra del piso 2
+            for h in(.54,.81,1.075,1.34,1.61): g.box(FM,x0+.053,yp+.03,h-.007,x1-x0-.106,.022,.014)
+        elif FAC==2: # barras verticales finas en grupos
+            for c in((.25,.75) if not puerta else(.5,)):
+                for d in(-.09,-.045,0,.045,.09): g.box(FM,x0+c*(x1-x0)+d-.006,yp+.03,.27,.012,.022,1.61)
+        else: reja('L1',x0+.053,x1-.053,yp+.035,1.25,1.88,4 if puerta else 6,1,FM)  # mismo dibujo de la reja del balcon, solo arriba
         OPAL.append(('L1',[(x0+.053,yp+.06,.27),(x1-.053,yp+.06,.27),(x1-.053,yp+.06,1.88),(x0+.053,yp+.06,1.88)]))
-        for k in range(4): lado(g,'marcob',[(x0+.07,1.92+k*.056),(x1-.07,1.92+k*.056),(x1-.07,1.95+k*.056),(x0+.07,1.95+k*.056)],yp+.03,yp+.09,0)  # rejilla de ventilacion
+        for k in range(4): lado(g,FM,[(x0+.07,1.92+k*.056),(x1-.07,1.92+k*.056),(x1-.07,1.95+k*.056),(x0+.07,1.95+k*.056)],yp+.03,yp+.09,0)  # rejilla de ventilacion
         if puerta: g.box('negro',x0+.1,yp-.03,1.0,.03,.05,.16); g.box('negro',x0+.1,yp+.1,1.0,.03,.05,.16)
     for k in range(4): hoja_porton(.3+k*1.28,.3+(k+1)*1.28)
     hoja_porton(5.42,6.25,True)
     # cubierta: viga al frente, vigas inclinadas y lamina opalina; sube de 2,45 a 2,85 hasta la fachada
-    t=W['TECHO']; t.box('piedra',0,-3.45,2.2,6.55,.2,.33); za=lambda y:2.62+(y+3.45)/(3.45-.69)*.35
+    t=W['TECHO']; t.box('bronce' if OSCURA else 'piedra',0,-3.45,2.2,6.55,.2,.33); za=lambda y:2.62+(y+3.45)/(3.45-.69)*.35
     for x0,x1 in((0,.3),(6.25,6.55)):
         b=G['TECHO']; pts=[(-3.25,2.2),(-.69,2.2),(-.69,za(-.69)),(-3.25,za(-3.25))]; A=[b.verts.new((x0,y,z)) for y,z in pts]; B_=[b.verts.new((x1,y,z)) for y,z in pts]
         fs=[b.faces.new(A),b.faces.new(B_[::-1])]+[b.faces.new((A[i],B_[i],B_[(i+1)%4],A[(i+1)%4])) for i in range(4)]
         for f in fs: f.material_index=mi['piedra']
         bmesh.ops.recalc_face_normals(b,faces=fs)
     xs=[.3+5.95*k/5 for k in range(6)]
-    for x in xs: t.bar('marcob',(min(max(x,.34),6.21),-3.3,za(-3.3)-.05),(min(max(x,.34),6.21),-.7,za(-.7)-.05),.04)
-    for y in(-2.6,-1.75,-.75): t.bar('marcob',(.3,y,za(y)-.03),(6.25,y,za(y)-.03),.022)
+    for x in xs: t.bar(FM,(min(max(x,.34),6.21),-3.3,za(-3.3)-.05),(min(max(x,.34),6.21),-.7,za(-.7)-.05),.04)
+    for y in(-2.6,-1.75,-.75): t.bar(FM,(.3,y,za(y)-.03),(6.25,y,za(y)-.03),.022)
     for k in range(5): OPAL.append(('TECHO',[(xs[k],-3.45,za(-3.45)+.01),(xs[k+1],-3.45,za(-3.45)+.01),(xs[k+1],-.69,za(-.69)+.01),(xs[k],-.69,za(-.69)+.01)]))
-    tejas('TECHO',-.05,6.6,-3.18,-3.74,2.56,2.42)  # alero de teja de barro, igual al remate del piso 3
+    if FAC in(1,2): t.box('bronce',-.04,-3.72,2.5,6.63,.55,.07)  # visera recta
+    else: tejas('TECHO',-.05,6.6,-3.18,-3.74,2.56,2.42)  # alero de teja de barro, igual al remate del piso 3
     for x in(.15,6.4): t.bar('piedra',(x,-3.2,za(-3.2)+.02),(x,-.7,za(-.7)+.02),.06)
     # tres depositos de 1,00 x 0,60 y una moto
     closet('L1',3.815,.2,4.41,2.0,0,2.2,2,'+x',m='roblegris'); [g.box('negro',4.41,.2+k*.9+.78,1.0,.03,.03,.14) for k in range(2)]
