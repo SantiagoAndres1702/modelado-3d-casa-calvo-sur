@@ -53,8 +53,10 @@ w(1,3.8,4.24,3.98,4.54); w(1,3.88,4.54,3.98,5.44)
 if PROP: opening(1,4.6,4.6,4.7,5.85,1.62,2.05,False)
 w(1,3.98,4.24,7.01,4.44); head(1,3.8,3.31,3.93,4.24)
 PC='robleclaro' if PROP else 'listones'  # acabado elegido para los cuartos: solo en la propuesta; la V3 queda como el original
-zone(1,.3,-.49,3.63,3.26,PC,'muro','cieloraso'); zone(1,3.93,-.49,6.63,4.24,PC); zone(1,2.3,3.26,3.93,7.5,'listones'); zone(1,.44,4.25,2.44,6.25,'listones'); zone(1,.44,6.4,2.87,14.55,PC); zone(1,2.8,7.5,6.3,11.2,PC); zone(1,3.93,4.44,4.6,5.86,'marmol','bgris'); zone(1,3.8,5.86,4.6,7.64,'marmol','bgris'); zone(1,4.7,4.44,6.3,7.64,'granito'); zone(1,5.17,11.2,6.47,13.64,'marmol','bgris'); zone(1,2.4,6.6,2.6,7.5,'listones')
-zone(1,2.42,6.4,2.87,7.5,'listones')  # el acabado de los cuartos llega hasta la mitad de la puerta; el pasillo sigue igual
+TC,TC1=('murocrema','murocrema') if PROP else ('cielo','cieloraso')  # techos de los cuartos del mismo tono de la pared
+PP='granito' if PROP else 'listones'  # pasillo: mismo piso de la escalera del piso 1 al 2
+zone(1,.3,-.49,3.63,3.26,PC,'muro',TC1); zone(1,3.93,-.49,6.63,4.24,PC,'muro',TC); zone(1,2.3,3.26,3.93,7.5,PP); zone(1,.44,4.25,2.44,6.25,PP); zone(1,.44,6.4,2.87,14.55,PC,'muro',TC); zone(1,2.8,7.5,6.3,11.2,PC,'muro',TC); zone(1,3.93,4.44,4.6,5.86,'marmol','bgris'); zone(1,3.8,5.86,4.6,7.64,'marmol','bgris'); zone(1,4.7,4.44,6.3,7.64,'granito'); zone(1,5.17,11.2,6.47,13.64,'marmol','bgris'); zone(1,2.4,6.6,2.6,7.5,'listones')
+zone(1,2.42,6.4,2.87,7.5,PP)  # el acabado de los cuartos llega hasta la mitad de la puerta; el pasillo sigue igual
 # ---------- PISO 3
 w(2,0,-.87,.15,14.85); w(2,.15,-.87,.8,-.72); win(2,.8,-.87,3.4,-.72,1.05,2.05,3); w(2,3.4,-.87,3.65,-.72); w(2,3.65,-.87,7.15,-.72); opening(2,3.95,-.87,6.85,-.72,.45,2.0,False); w(2,3.5,-.72,3.65,.93); win(2,3.65,.78,7.15,.93,0.03,2.1,4); w(2,7.15,-.87,7.3,11.48)
 if not PROP:
@@ -124,7 +126,7 @@ def quad(g,vs,m):
 SILL=N+.85
 def matfor(ax,sg,zi,x,y,z):
     o=ZONE[zi-1] if zi else None
-    if PROP and not o and ax<2 and z>2*N+T-.01 and z<P and 4.5<x<6.3 and 5<y<7.7: return 'muro'  # canto del techo opalino
+    if PROP and not o and ax<2 and z>2*N+T-.01 and z<P and 4.5<x<7.16 and 4.95<y<7.7: return 'muro'  # canto del techo opalino
     if PROP and not o and 11.1<y<14.72 and 2.75<x<5.12:  # patios de ropas: piso claro, enchape hasta 1,50 m y muro blanco
         if ax==2 and sg>0 and abs(z)<.01: return 'baldosa'
         if ax<2: return 'azblanco' if z<1.5 else 'muro'
