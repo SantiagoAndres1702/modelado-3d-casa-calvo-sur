@@ -5,7 +5,7 @@ Solo exporta y hornea lo que cambia: piso 1, piso 3 y cubierta."""
 import bpy, bmesh, sys, math, numpy as np, os
 from mathutils import Matrix, Vector
 PROP='--propuesta' in sys.argv
-FAC=(int(sys.argv[sys.argv.index('--fachada')+1]) if '--fachada' in sys.argv else 1) if PROP else 0  # diseño de fachada: 1 bronce y madera clara (elegida), 2 bronce y piedra, 3 clasica clara, 4 contraste con madera rojiza
+FAC=(int(sys.argv[sys.argv.index('--fachada')+1]) if '--fachada' in sys.argv else 4) if PROP else 0  # diseño de fachada: 1 bronce y madera clara, 2 bronce y piedra, 3 clasica clara, 4 contraste con madera rojiza (elegida)
 OSCURA=FAC==4; FAC=1 if OSCURA else FAC
 FM={0:'marcob',1:'bronce',2:'bronce',3:'marfil'}[FAC]  # metal del porton, ventanas del frente y barandas
 OUT=sys.argv[1]; os.makedirs(OUT,exist_ok=True)
@@ -104,7 +104,7 @@ MAT={ # 'murocrema': pintura elegida para los cuartos del piso 2, medida en la f
 'estriada':(L_(190,172,142),'estriada',1.5,1),'arenisca':(L_(200,157,102),'arenisca',1.6,1),'bloque':(L_(222,221,216),'bloque',1.4,1),'piedra':(L_(192,173,143),'piedra',1.2,1),
 'granito':(L_(145,138,128),'granito',1.2,1,.8),'listones':(L_(132,82,55),'listones',1.2,1,.55),'cieloraso':(L_(90,66,46),'cieloraso',1.2,1),'ceramica':(L_(170,112,69),'ceramica',1.0,1,.7),'ocre':(L_(202,152,94),'ocre',1.0,1,.6),
 'robleclaro':(L_(182,158,128),'robleclaro',2.44,1,.3),'robleoscuro':(L_(122,102,77),'robleoscuro',1.2,1),
-'bronce':(L_(62,54,47) if OSCURA else L_(92,77,63),None,1),'marfil':(L_(236,228,210),None,1),'frente':(L_(226,214,194) if OSCURA else L_(207,191,165),'estuco',1.6),'liston':(L_(150,104,68),'caoba',1.0) if OSCURA else (L_(150,112,76),'veta',1.2),
+'bronce':(L_(62,54,47) if OSCURA else L_(92,77,63),None,1),'marfil':(L_(236,228,210),None,1),'frente':(L_(190,172,142) if OSCURA else L_(207,191,165),'estuco',1.6),'liston':(L_(150,104,68),'caoba',1.0) if OSCURA else (L_(150,112,76),'veta',1.2),
 'loseta':(L_(166,95,75),'loseta',.8,1),'gres':(L_(155,94,66),'gres',1.0,1),'marmol':(L_(208,208,206),'marmol',1.2,1,.6),'marmolb':(L_(216,208,192),'azbeige',1.2,1,.6),'porcelana':(L_(232,232,229),'azblanco',1.4,1,.6),
 'azgris':(L_(202,203,204),'azgris',1.0,1),'azoscuro':(L_(116,126,132),'azoscuro',1.0,1),'azbeige':(L_(224,215,198),'azbeige',1.0,1),'azblanco':(L_(234,235,233),'azblanco',1.0,1),'cenefa':(L_(205,194,174),'cenefa',.5,1),'veteado':(L_(236,233,227),'veteado',.8,1),
 'baldosa':(L_(222,221,216),'baldosa',1.2),'deck':(L_(160,155,146),'estuco',2),'techo':(L_(168,165,160),'estuco',2),'acera':(L_(172,168,160),'adoquin',2.4),'calle':(L_(98,98,99),'estuco',3),'cesped':((.16,.27,.08),'cesped',3),'corte':((.10,.13,.16),None,1),
@@ -577,7 +577,7 @@ if PROP:
         for h in(.225,1.88,hp-.065): g.box(FM,x0+.012,yp+.025,h,L_h-.024,.06,.045)
         g.box(FM,x0+.05,yp+.035,.03,L_h-.1,.045,.2)
         if OSCURA: # barras verticales finas en todo el porton
-            n=round((x1-x0-.106)/.105); [g.box(FM,x0+.053+i*(x1-x0-.106)/n-.007,yp+.03,.27,.014,.022,1.61) for i in range(1,n)]
+            n=round((x1-x0-.106)/.105); [g.box(FM,x0+.053+i*(x1-x0-.106)/n-.007,yp+.004,.27,.014,.022,1.61) for i in range(1,n)]
         elif FAC==1 and puerta: # puerta peatonal en listones tipo madera, separados para que pase la luz
             n=9; [g.box('liston',x0+.058+i*(x1-x0-.11)/n,yp+.02,.27,.05,.035,1.61) for i in range(n)]
         elif FAC==1: # lineas horizontales finas, como las estrias de la piedra del piso 2
