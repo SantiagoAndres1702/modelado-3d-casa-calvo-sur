@@ -1,0 +1,4 @@
+Fotos de materiales y cielo: Poly Haven (https://polyhaven.com), licencia CC0 (uso libre, sin atribucion obligatoria).
+Se usan en texturas_foto.py en 1k (color, normal GL y rugosidad): sapele_veneer_02, oak_veneer_01, red_oak_veneer, black_oak_veneer, washed_grey_oak_veneer, yellow_plaster, white_plaster_02, grey_plaster_02, plaster_grey_04, beige_wall_001, beige_wall_002, clean_asphalt, rough_linen, curly_teddy_natural, leafy_grass.
+Cielo: kloofendal_48d_partly_cloudy_puresky (4k .hdr).
+Las muestras propias (robleclaro, robleoscuro) salen de la foto del piso elegido: ver roble.py.

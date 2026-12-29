@@ -110,9 +110,12 @@ function paso(dt){const f=(key.w?1:0)-(key.s?1:0),l=(key.d?1:0)-(key.a?1:0);
   if(f||l){const q=1.7*dt/Math.hypot(f,l),dx=(-Math.sin(yaw)*f+Math.cos(yaw)*l)*q,dz=(-Math.cos(yaw)*f-Math.sin(yaw)*l)*q;
     for(const[a,b]of[[dx,0],[0,dz]]){const x=pos.x+a,z=pos.z+b;if(choca(x,z)&&!choca(pos.x,pos.z))continue;const h=suelo(x,z);if(h===null||h-pies>.36||pies-h>.7)continue;pos.x=x;pos.z=z;pies=h}sucio=2}
   const y=pies+1.5;if(Math.abs(pos.y-y)>.002){pos.y+=(y-pos.y)*Math.min(1,dt*10);sucio=2}}
-function tam(){const w=v.clientWidth,h=v.clientHeight;casa.renderer.setPixelRatio(Math.min(devicePixelRatio,2));casa.renderer.setSize(w,h,false);casa.camera.aspect=w/h;sucio=2}
+// si el celular no alcanza a moverse fluido, baja la calidad por pasos
+let cal=0,lenta=0,cuadros=0;const CAL=[[2,2],[1.5,2],[1.5,1],[1.25,0]];
+function fluidez(ms){if(!last)return;cuadros++;lenta+=Math.min(ms,300);if(cuadros<24)return;const m=lenta/cuadros;cuadros=lenta=0;if(m>42&&cal<CAL.length-1){cal++;casa.calidad(CAL[cal][1]);tam()}}
+function tam(){const w=v.clientWidth,h=v.clientHeight;casa.renderer.setPixelRatio(Math.min(devicePixelRatio,CAL[cal][0]));casa.renderer.setSize(w,h,false);casa.camera.aspect=w/h;sucio=2}
 const fovDe=(f)=>{const a=casa.camera.aspect;return a>=1.4?f:Math.min(92,2*Math.atan(Math.tan(f*Math.PI/360)*Math.min(1.9,1.4/a))*180/Math.PI)};
-function lazo(n){const dt=Math.min(.05,(n-last)/1000);last=n;const c=casa.camera;
+let antes=false;function lazo(n){if(antes&&sucio)fluidez(n-last);antes=sucio>0;const dt=Math.min(.05,(n-last)/1000);last=n;const c=casa.camera;
   if(modo==='tour'){if(play&&t<DUR){t+=dt;sucio=1;if(t>=DUR){play=false;pl.textContent='Repetir'}}if(sucio){const r=tourEn(casa,t);cap(r.titulo,prop?r.sub.replace('Según los planos V3','Propuesta').replace('Boceto','Propuesta'):r.sub);$('n').style.opacity=r.negro;if(sl)sl.value=t;c.fov=fovDe(c.fov)}}
   else if(modo==='andar'){paso(dt);if(sucio){sigue();flecha();c.position.copy(pos);c.rotation.set(pit,yaw,0,'YXZ');c.fov=fovDe(72)}}
   else if(sucio){const o=piso===-1?P(3.3,.6,0):piso===0?P(5,10.7,0):P(3.4,5.5,piso===4?3:(piso-1)*2.4),d=dist*Math.max(1,.95/c.aspect);c.position.set(o.x+d*Math.cos(el)*Math.sin(az),o.y+d*Math.sin(el),o.z+d*Math.cos(el)*Math.cos(az));c.lookAt(o);c.fov=45}

@@ -688,8 +688,8 @@ json.dump({'mat':MAT,'glass':GL,'velo':VELO,'solid':[[float(v) for v in b] for b
 # ---------- luz y horneado
 if OPAL: # la lamina opalina difunde el sol: solo participa en el calculo de luz
     me=bpy.data.meshes.new('opal'); vs=[p for _,q_ in OPAL for p in q_]; me.from_pydata(vs,[],[tuple(range(4*k,4*k+4)) for k in range(len(OPAL))]); m=bpy.data.materials.new('opal'); m.use_nodes=True; nt=m.node_tree; tr=nt.nodes.new('ShaderNodeBsdfTranslucent'); tr.inputs[0].default_value=(.88,.90,.90,1); nt.links.new(tr.outputs[0],nt.nodes['Material Output'].inputs[0]); me.materials.append(m); sc.collection.objects.link(bpy.data.objects.new('opal',me))
-su=bpy.data.lights.new('sol','SUN'); su.energy=3.0; su.angle=.05; su.color=(1,.94,.84); so=bpy.data.objects.new('sol',su); so.rotation_euler=(math.radians(46),0,math.radians(32)); sc.collection.objects.link(so)
-wo=bpy.data.worlds.new('w'); sc.world=wo; wo.use_nodes=True; wo.node_tree.nodes['Background'].inputs[0].default_value=(.62,.78,1,1); wo.node_tree.nodes['Background'].inputs[1].default_value=.95
+su=bpy.data.lights.new('sol','SUN'); su.energy=8.0; su.angle=.018; su.color=(1,.94,.86); so=bpy.data.objects.new('sol',su); so.rotation_euler=(math.radians(46),0,math.radians(32)); sc.collection.objects.link(so)
+wo=bpy.data.worlds.new('w'); sc.world=wo; wo.use_nodes=True; wo.node_tree.nodes['Background'].inputs[0].default_value=(.62,.78,1,1); wo.node_tree.nodes['Background'].inputs[1].default_value=1.15
 for l,x,y,p_ in LUZ:
     a=bpy.data.lights.new('l','AREA'); a.shape='DISK'; a.size=.5; a.energy=p_*3.0; a.color=(1,.975,.94); o=bpy.data.objects.new('l',a); o.location=(x,y,l*N+T-.05); sc.collection.objects.link(o)
 if PROP: # lámparas colgantes sobre la barra del loft y luz de la campana

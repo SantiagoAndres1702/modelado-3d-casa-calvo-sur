@@ -26,5 +26,5 @@ for k,o in enumerate(nd.find_objects(I)):
     M=(I[o]==k+1).astype(np.float32); z=lambda x:cv2.GaussianBlur(x,(0,0),2.6,borderType=cv2.BORDER_CONSTANT); L=np.minimum(a[o],8)*M[...,None]
     f=z(L)/np.maximum(z(M),1e-4)[...,None]; r[o]=np.where(M[...,None]>0,f,r[o])
 r=r[iy,ix]
-v=np.clip(r/4,0,1); s=np.where(v<=.0031308,v*12.92,1.055*v**(1/2.4)-.055)
+v=np.clip(r/8,0,1); s=np.where(v<=.0031308,v*12.92,1.055*v**(1/2.4)-.055)
 cv2.imwrite(sys.argv[2],(s[...,::-1]*255+.5).astype('uint8'),[cv2.IMWRITE_JPEG_QUALITY,int(sys.argv[3]),cv2.IMWRITE_JPEG_SAMPLING_FACTOR,cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444])
