@@ -321,11 +321,11 @@ def newstair(g,z,nl,dx,rt):
     rail(g,(M-.0,5.55,z+rt),(M,6.85,z+rt*5),8); rail(g,(M,6.85,z+rt*10-.05),(M,5.8,z+rt*(9+nl)-.02),7)
 # escalera al piso 3 en la propuesta: tubos verticales de aluminio blanco, como la foto elegida
 TU=.04; PA=.115  # tubo de 4 cm cada 11,5 cm: quedan unos 7,5 cm libres
-def fila(g,a,b,z0,z1,d=.036,zf=None):
+def fila(g,a,b,z0,z1,d=.036,zf=None,postes=False):
     'tubos verticales entre dos puntos en planta; zf(y) da el alto variable'
     (xa,ya),(xb,yb)=a,b; L=math.hypot(xb-xa,yb-ya); n_=max(1,round((L-TU)/PA)); ux,uy=(xb-xa)/L,(yb-ya)/L
-    for i in range(n_+1):
-        t=TU/2+(L-TU)*i/n_; x,y=xa+ux*t,ya+uy*t; h0,h1=zf(y) if zf else (z0,z1); sx,sy=(TU,d) if abs(ux)>.5 else (d,TU)
+    for i in range(postes,n_+1-postes):  # con postes, los extremos ya existen
+        t=L*i/n_ if postes else TU/2+(L-TU)*i/n_; x,y=xa+ux*t,ya+uy*t; h0,h1=zf(y) if zf else (z0,z1); sx,sy=(TU,d) if abs(ux)>.5 else (d,TU)
         if h1-h0>.1: W[g].box('aluminio',x-sx/2,y-sy/2,h0,sx,sy,h1-h0)
 def cinta(g,x,y0,z0,y1,z1,al,an=.04):
     b=G[g]; V=[[b.verts.new((x+e*an/2,y,z)) for y,z in((y0,z0),(y1,z1),(y1,z1+al),(y0,z0+al))] for e in(-1,1)]
@@ -351,7 +351,7 @@ if PROP:
     for z_ in(.002,T-.042):
         p.box('aluminio',XC-TU/2,YF,z_,TU,2.29,TU)
         p.box('aluminio',XC,YF-TU/2,z_,.825 if z_<1 else 1.63,TU,TU)
-    fila('L1',(XC,YF),(XC,6.85),.04,T-.04); fila('L1',(XC,YF),(5.45,YF),.04,T-.04)
+    fila('L1',(XC,YF),(XC,6.83),.04,T-.04,postes=True); fila('L1',(XC,YF),(5.43,YF),.04,T-.04,postes=True)
     d=Pl('L1',6.19,4.57,0,90); LH=.74; z1=T-.055  # la puerta: mismo sitio, mismo ancho de vano y mismo lado de bisagra
     for a_ in(0,LH-TU): d.box('aluminio',a_,-.018,.015,TU,.036,z1-.015)
     for z_ in(.015,z1-TU): d.box('aluminio',TU,-.018,z_,LH-2*TU,.036,TU)
