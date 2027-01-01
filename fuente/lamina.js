@@ -1,4 +1,4 @@
-// node lamina.js VISOR SALIDA.png SALIDA.pdf LAMINA(P|E|1|2|3) : lámina comparativa con cotas de los planos
+// node lamina.js VISOR SALIDA.png SALIDA.pdf LAMINA(P|F|E|S|1|2|3) : lámina comparativa con cotas de los planos
 const CFG={P:{piso:1,alzado:true,luz:1.35,titulo:'Parqueadero y zona de depósitos, piso 1: planos V3 y propuesta',X0:-.1,X1:6.65,Y0:-3.65,Y1:4.75,K:140,
  fotos:[[[1.6,-10,1.7],[3.4,0,2.3]],[[5.85,-.4,1.6],[2.4,-2.6,1.1]],[[5.0,4.3,1.6],[4.95,.4,.9]]],
  a:({h,v,n})=>h(.3,6.25,-.3,'5,95')+v(-.12,-3.45,0,'3,45')+h(1.8,6.25,-3.12,'portón 4,45')+h(3.81,6.25,1.0,'2,44')+v(3.98,.2,4.49,'4,29')+n(1.05,-2.0,'Zona verde')+n(3.9,-2.1,'Parqueadero')+n(5.15,2.9,'Zona abierta')+n(1.9,2.7,'Sala'),
@@ -17,6 +17,12 @@ E:{piso:1,abajo:1,luz:1.5,titulo:'División de luz entre la sala y el lado derec
  b:({h,v,n})=>v(3.3,2.06,4.28,'2,22')+h(4.41,5.35,1.85,'0,94')+n(1.8,2.6,'Sala')+n(4.7,3.75,'División')+n(5.9,2.85,'Depósito'),
  cambia:['Hoy hay un hueco de 2,22 m en el muro central. Los planos V3 lo cierran con pared.','La propuesta lo cierra con una división fija de 2,22 × 2,10 m: vidrio acanalado opalino entre listones verticales de madera, del tono de las puertas. Pasa la luz, pero no se ve de un lado al otro.','Dos depósitos de 0,90 × 0,60 m quedan junto al muro y el tercero pasa al muro derecho, para no tapar la división.','La escalera de la sala queda abierta y con el sentido que tiene hoy.'],
  revisar:['Vidrio acanalado de seguridad (laminado o templado) y fijación de los listones.','Cierre hermético y resistencia al fuego: al otro lado quedan el parqueadero y la moto.','Aislamiento de ruido entre la vivienda y el acceso independiente.','La altura del hueco, 2,10 m, está estimada con el video: medirla en obra.']},
+S:{piso:1,abajo:1,luz:1.5,titulo:'Subida al piso 3, piso 1: planos V3 y propuesta',X0:3.3,X1:6.8,Y0:3.3,Y1:8.1,K:190,
+ fotos:[[[4.15,6.2,1.5],[5.6,5.3,1.2]],[[4.9,2.6,1.5],[5.4,5.5,1.2]],[[4.3,5.3,6.3],[6.0,6.6,4.9]]],
+ a:({h,v,n})=>h(3.81,4.56,5.6,'0,75')+h(4.65,6.25,7.45,'1,60')+h(5.45,6.25,4.2,'0,80')+n(5.05,4.15,'Pared')+n(4.18,7.35,'Loft')+n(5.5,3.6,'Zona abierta'),
+ b:({h,v,n})=>h(3.81,4.56,5.6,'0,75')+h(4.65,6.25,7.45,'1,60')+h(5.45,6.25,4.2,'0,80')+v(4.47,4.52,6.85,'2,33')+n(5.0,4.15,'Reja')+n(4.18,7.35,'Loft')+n(5.5,3.6,'Zona abierta'),
+ cambia:['La pared del frente y 2,33 m de la pared del costado se reemplazan por una reja de tubos verticales de aluminio blanco, de piso a techo.','Tubo de 4 × 4 cm cada 11,5 cm: quedan unos 7,5 cm libres entre tubos.','La puerta queda en el mismo sitio, con el mismo vano de 0,80 m y abriendo hacia el mismo lado, ahora del mismo material y estilo.','La baranda entre los dos tramos y la del hueco del piso 3 son del mismo sistema. Pasamanos negro contra el muro.','Los peldaños no cambian. Después de la puerta del loft, la pared se conserva. La escalera de la sala no cambia.'],
+ revisar:['Si la pared del costado, de 9 cm en los planos, sostiene la escalera o la placa. Si es así, hay que dejar apoyo.','Seguridad: la reja separa la zona abierta de la subida al piso 3. Definir cerradura y calibre de los tubos.','Altura de la baranda del piso 3 según la norma. En el modelo es de 1,00 m.','Resistencia al fuego y ruido: con reja, la escalera queda abierta hacia el parqueadero.']},
 1:{piso:1,abajo:1,luz:1.55,titulo:'Loft y patios de ropas, piso 1: planos V3 y propuesta',X0:2.6,X1:6.7,Y0:7.0,Y1:15.0,K:190,
  fotos:[[[4.45,11.4,1.55],[5.4,8.3,.8]],[[4.4,7.85,1.55],[5.1,11.5,1.15]],[[3.27,11.4,1.5],[3.27,14.3,1.35]]],
  a:({h,v,n})=>h(3.81,6.25,8.02,'2,44')+n(4.41,13.6,'Patio')+n(3.27,12.9,'Patio')+n(5.68,13.62,'Baño')+v(6.72,7.74,11.97,'4,23')+v(6.72,12.86,14.55,'1,69')+n(5.05,10.0,'Cuarto','10,9 m²'),

@@ -32,7 +32,9 @@ win(0,2.62,12.42,2.82,14.17,1.0,2.05); w(0,2.62,11.82,2.82,12.42); w(0,2.62,14.1
 w(0,.3,11.95,.66,12.1); w(0,.3,11.08,1.45,11.2,0,1.0); head(0,.3,11.08,2.67,11.2); w(0,2.67,11.03,3.51,11.08); head(0,2.67,11.08,2.79,11.82)
 w(0,3.81,11.97,5.11,12.07); w(0,5.01,12.76,5.11,14.55); head(0,5.01,12.07,5.11,12.76)
 w(0,5.11,12.76,5.57,12.86); head(0,5.57,12.76,6.25,12.86)
-w(0,4.56,4.49,4.65,7.74); w(0,4.65,7.64,6.25,7.74); w(0,4.65,4.49,5.45,4.59); head(0,5.45,4.49,6.25,4.59); head(0,3.81,6.85,4.56,6.93)
+w(0,4.56,6.85 if PROP else 4.49,4.65,7.74); w(0,4.65,7.64,6.25,7.74)  # en la propuesta, el frente y el costado de la escalera al piso 3 son reja de tubos
+if not PROP: w(0,4.65,4.49,5.45,4.59); head(0,5.45,4.49,6.25,4.59)
+head(0,3.81,6.85,4.56,6.93)
 zone(0,.3,.2,3.81,11.08,'granito'); zone(0,.3,11.08,2.72,14.55,'porcelana','cocina'); zone(0,2.72,11.0,2.75,11.82,'porcelana')
 zone(0,3.81,.0,6.25,6.89,'granito'); zone(0,3.81,6.89,6.25,11.97,'granito'); zone(0,5.01,12.07,6.25,12.76,'marmol'); zone(0,5.11,12.76,6.25,14.55,'marmol','bgris')
 if PROP: opening(0,3.51,2.06,3.81,4.28,0,2.1,False)  # hueco que existe hoy entre la sala y el lado derecho (2,22 m en el DWG); la V3 lo cierra con pared
@@ -112,12 +114,12 @@ MAT={ # 'murocrema': pintura elegida para los cuartos del piso 2, medida en la f
 'baldosa':(L_(222,221,216),'baldosa',1.2),'deck':(L_(160,155,146),'estuco',2),'techo':(L_(168,165,160),'estuco',2),'acera':(L_(172,168,160),'adoquin',2.4),'calle':(L_(98,98,99),'estuco',3),'cesped':((.16,.27,.08),'cesped',3),'corte':((.10,.13,.16),None,1),
 'marco':((.035,.03,.027),None,1),'marcob':(L_(238,238,234),None,1),'puerta':(L_(150,86,60),'caoba',1.2,1),'roble':(L_(190,150,108),'veta',1.2),'nogal':(L_(112,72,48),'veta',1.2),'crema':(L_(230,227,212),None,1),
 'blanco':((.86,.86,.85),None,1),'negro':((.02,.02,.022),None,1),'tela':(L_(168,170,170),'tela',.5),'tela2':(L_(205,196,178),'tela',.5),'azul':(L_(34,58,120),'tela',.5),'mostaza':(L_(206,140,48),'tela',.5),'terracota':(L_(178,92,62),'tela',.5),'cortina':(L_(200,116,42),'tela',.5),
-'sabana':((.85,.84,.81),'tela',.5),'roblegris':(L_(168,163,156),'roblegris',.9,1),'tablagris':(L_(141,132,120),'tablagris',1.2,1,.5),'acero':(L_(150,152,153),None,1),'meson':(L_(96,92,84),'meson',.8,1),'gabinete':(L_(78,66,58),'wenge',1.0,1),'metal':(L_(190,192,194),None,1),'planta':(L_(74,116,52),None,1),'flor':(L_(170,52,60),None,1),'maceta':(L_(196,120,84),None,1),'alfombra':(L_(214,207,192),'tela',.8),
+'sabana':((.85,.84,.81),'tela',.5),'roblegris':(L_(168,163,156),'roblegris',.9,1),'tablagris':(L_(141,132,120),'tablagris',1.2,1,.5),'acero':(L_(150,152,153),None,1),'meson':(L_(96,92,84),'meson',.8,1),'gabinete':(L_(78,66,58),'wenge',1.0,1),'metal':(L_(190,192,194),None,1),'aluminio':(L_(236,238,239),None,1),'planta':(L_(74,116,52),None,1),'flor':(L_(170,52,60),None,1),'maceta':(L_(196,120,84),None,1),'alfombra':(L_(214,207,192),'tela',.8),
 'teja':(L_(178,104,78),'rustico',.6),'verde':(L_(166,186,72),'estuco',2),'vgris':(L_(186,190,188),'rustico',.8),'vecino':(L_(196,190,180),'estuco',3),'ladrillo':(L_(168,98,72),'ladrillo',1.2,1),'vazul':(L_(96,108,126),'estuco',3),'hormigon':(L_(150,148,142),'estuco',2),
 'carro':(L_(198,200,203),None,1),'autot':(L_(198,200,203),'auto',1,1),'llanta':((.02,.02,.02),None,1),'faro':(L_(190,24,20),None,1),'vidrio_osc':((.03,.04,.05),None,1),'arte':(L_(64,72,78),'marmol',1.6),'linea':(L_(214,170,40),None,1),'lampara':((1,.98,.95),None,1)}
 MAT={k:(v[0],*((None,1) if len(v)<3 else v[1:3]),*(v[3:] or (0,)),*((0,) if len(v)<5 else ()))[:5] for k,v in MAT.items()}
 if not FAC: [MAT.pop(k) for k in('bronce','marfil','frente','liston')]
-if not PROP: [MAT.pop(k) for k in('murocrema','robleclaro','robleoscuro')]
+if not PROP: [MAT.pop(k) for k in('aluminio','murocrema','robleclaro','robleoscuro')]
 names=list(MAT); mi={n:i for i,n in enumerate(names)}
 G={g:bmesh.new() for g in('L1','L2','L3','ROOF','SITE','VEC')+(('TECHO',) if PROP else ())}
 def lvl(z): return 'SITE' if z<-.16 else 'L1' if z<T-.001 else 'L2' if z<N+T-.001 else 'L3' if z<2*N+T-.001 else 'ROOF'
@@ -245,7 +247,7 @@ for l,x0,y0,x1,y1,z0,z1,mu in GLASS:
 def door(l,hx,hy,ang,wd,m='puerta'):
     p=Pl(f'L{l+1}',hx+(OX if l==1 else 0),hy,l*N,ang); p.box(m,0,-.02,.01,wd,.04,2.05); 
     for s in(-.06,.02): p.box('metal',wd-.12,s,1.0,.1,.04,.025)
-door(0,3.47,.24,93,.76,'nogal'); door(0,2.7,11.12,2,.72); door(0,6.2,4.62,90,.72); door(0,3.86,6.95,90,.7); door(0,4.93 if PROP else 5.05,12.74 if PROP else 12.1,90 if PROP else 180,.62); door(0,6.2,12.9,90,.6)
+door(0,3.47,.24,93,.76,'nogal'); door(0,2.7,11.12,2,.72); door(0,6.2,4.62,90,.72) if not PROP else None; door(0,3.86,6.95,90,.7); door(0,4.93 if PROP else 5.05,12.74 if PROP else 12.1,90 if PROP else 180,.62); door(0,6.2,12.9,90,.6)
 door(1,2.47,3.18,-90,.85); door(1,2.45,6.7,180,.72); door(1,2.84,7.58,90,.75); door(1,6.26,11.37,90,.55);
 if not PROP: door(1,3.93,6.55,-2,.6)
 else: # puerta corrediza por fuera del bano: corre 0,72 m sobre el muro del pasillo
@@ -315,9 +317,54 @@ def newstair(g,z,nl,dx,rt):
     s_+=[rect(A,ys[4-i],M-.05,ys[5-i]) for i in range(nl)]
     for i,q_ in enumerate(s_):
         zz=z+rt*(i+1); W[g].prism('granito',q_,zz-rt-.03 if i or z else z+.001,zz)
+    if PROP: reja(g,z,nl,rt,M,A,B); return
     rail(g,(M-.0,5.55,z+rt),(M,6.85,z+rt*5),8); rail(g,(M,6.85,z+rt*10-.05),(M,5.8,z+rt*(9+nl)-.02),7)
+# escalera al piso 3 en la propuesta: tubos verticales de aluminio blanco, como la foto elegida
+TU=.04; PA=.115  # tubo de 4 cm cada 11,5 cm: quedan unos 7,5 cm libres
+def fila(g,a,b,z0,z1,d=.036,zf=None):
+    'tubos verticales entre dos puntos en planta; zf(y) da el alto variable'
+    (xa,ya),(xb,yb)=a,b; L=math.hypot(xb-xa,yb-ya); n_=max(1,round((L-TU)/PA)); ux,uy=(xb-xa)/L,(yb-ya)/L
+    for i in range(n_+1):
+        t=TU/2+(L-TU)*i/n_; x,y=xa+ux*t,ya+uy*t; h0,h1=zf(y) if zf else (z0,z1); sx,sy=(TU,d) if abs(ux)>.5 else (d,TU)
+        if h1-h0>.1: W[g].box('aluminio',x-sx/2,y-sy/2,h0,sx,sy,h1-h0)
+def cinta(g,x,y0,z0,y1,z1,al,an=.04):
+    b=G[g]; V=[[b.verts.new((x+e*an/2,y,z)) for y,z in((y0,z0),(y1,z1),(y1,z1+al),(y0,z0+al))] for e in(-1,1)]
+    fs=[b.faces.new(V[0]),b.faces.new(V[1][::-1])]+[b.faces.new((V[0][i],V[1][i],V[1][(i+1)%4],V[0][(i+1)%4])) for i in range(4)]
+    for f in fs: f.material_index=mi['aluminio']
+    bmesh.ops.recalc_face_normals(b,faces=fs)
+def reja(g,z,nl,rt,M,A,B):
+    n1=lambda y:z+rt*(1+(y-5.49)/.28); n2=lambda y:z+rt*(10+(6.89-y)/.28)  # linea de narices de cada tramo
+    y0=5.49 if nl==5 else 5.77; y1=6.87
+    techo=(lambda y:N+N/14*max(0,int((y+TU-5.49)/.28+.001))-.035) if not z else (lambda y:99)  # en el piso 1 los tubos llegan a la cara de abajo de la escalera de arriba
+    fila(g,(M,5.49),(M,y1),0,0,.03,lambda y:(n1(y)+.03,min(n2(max(y,y0))+.93,techo(y)) if y>y0-.01 else n1(y)+.95))
+    cinta(g,M,5.49,n1(5.49),y1,n1(y1),.08,.034)
+    if z: cinta(g,M,y0,n2(y0)+.91,y1,n2(y1)+.91,.05); cinta(g,M,5.49,n1(5.49)+.92,y0,n1(y0)+.92,.05)
+    for x,xm,f,a,b in((B-.065,B+.01,n1,5.55,6.8),(A+.065,A-.01,n2,y0+.05,6.8)):  # pasamanos negro contra el muro
+        W[g].bar('negro',(x,a,f(a)+.88),(x,b,f(b)+.88),.018)
+        for y in(a+.1,(a+b)/2,b-.1):
+            zz=f(y)+.85; W[g].bar('negro',(x,y,zz),(xm-.1 if not z and xm<5 and zz>T else xm,y,zz),.008)
+    SOLX.append((M-.02,5.49,M+.02,y1,z,z+2.5))
+if PROP:
+    p=W['L1']; YF=4.54; XC=4.605  # mismos ejes de la pared y la puerta que reemplaza
+    for x in(XC,5.43,6.23): p.box('aluminio',x-TU/2,YF-TU/2,.002,TU,TU,T-.004)
+    p.box('aluminio',XC-TU/2,6.81,.002,TU,TU,T-.004)
+    for z_ in(.002,T-.042):
+        p.box('aluminio',XC-TU/2,YF,z_,TU,2.29,TU)
+        p.box('aluminio',XC,YF-TU/2,z_,.825 if z_<1 else 1.63,TU,TU)
+    fila('L1',(XC,YF),(XC,6.85),.04,T-.04); fila('L1',(XC,YF),(5.45,YF),.04,T-.04)
+    d=Pl('L1',6.19,4.57,0,90); LH=.74; z1=T-.055  # la puerta: mismo sitio, mismo ancho de vano y mismo lado de bisagra
+    for a_ in(0,LH-TU): d.box('aluminio',a_,-.018,.015,TU,.036,z1-.015)
+    for z_ in(.015,z1-TU): d.box('aluminio',TU,-.018,z_,LH-2*TU,.036,TU)
+    for i in range(1,6): d.box('aluminio',(LH-TU)*i/6,-.014,.05,TU,.028,z1-.08)
+    for z_ in(.3,1.1,1.9): d.cyl('metal',-.004,-.018,z_,.008,.09,n=8)
+    for e in(-1,1): d.box('negro',LH-.034,.018 if e>0 else -.03,.96,.028,.012,.18); d.box('negro',LH-.13,.045 if e>0 else -.059,1.05,.12,.014,.02); d.box('negro',LH-.03,.02 if e>0 else -.05,1.05,.02,.03,.02)
+    SOLX+=[(XC-.02,YF-.02,XC+.02,6.85,0,T),(XC,YF-.02,5.45,YF+.02,0,T)]
 newstair('L1',0,5,0,N/15); newstair('L2',N,4,-.1,N/14)
-rail('L3',(6.27,7.6,2*N),(6.27,5.47,2*N),16); rail('L3',(6.27,5.47,2*N),(5.35,5.47,2*N),7); rail('L3',(5.35,5.47,2*N),(5.35,5.8,2*N),2)  # baranda del hueco: el espacio completo mide 2,60 x 2,62 m en el DWG
+for a,b in(((6.27,7.62),(6.27,5.45)),((6.25,5.47),(5.35,5.47)),((5.35,5.49),(5.35,5.8))):
+    if PROP:
+        fila('L3',a,b,2*N+.002,2*N+.97); x0,x1=sorted((a[0],b[0])); y0,y1=sorted((a[1],b[1])); w_=x1-x0<.01
+        for z_ in(2*N+.05,2*N+.96): W['L3'].box('aluminio',x0-(.02 if w_ else 0),y0-(0 if w_ else .02),z_,TU if w_ else x1-x0,y1-y0 if w_ else TU,TU)
+if not PROP: rail('L3',(6.27,7.6,2*N),(6.27,5.47,2*N),16); rail('L3',(6.27,5.47,2*N),(5.35,5.47,2*N),7); rail('L3',(5.35,5.47,2*N),(5.35,5.8,2*N),2)  # baranda del hueco: el espacio completo mide 2,60 x 2,62 m en el DWG
 # mobiliario
 def sofa(g,x,y,z,r,L=1.8,m='tela',c='mostaza'):
     p=Pl(g,x,y,z,r); p.box(m,.015,.015,.1,L-.03,.79,.29,.04); p.box(m,.012,.6,.3,L-.024,.21,.5,.06)
