@@ -114,7 +114,7 @@ MAT={ # 'murocrema': pintura elegida para los cuartos del piso 2, medida en la f
 'baldosa':(L_(222,221,216),'baldosa',1.2),'deck':(L_(160,155,146),'estuco',2),'techo':(L_(168,165,160),'estuco',2),'acera':(L_(172,168,160),'adoquin',2.4),'calle':(L_(98,98,99),'estuco',3),'cesped':((.16,.27,.08),'cesped',3),'corte':((.10,.13,.16),None,1),
 'marco':((.035,.03,.027),None,1),'marcob':(L_(238,238,234),None,1),'puerta':(L_(150,86,60),'caoba',1.2,1),'roble':(L_(190,150,108),'veta',1.2),'nogal':(L_(112,72,48),'veta',1.2),'crema':(L_(230,227,212),None,1),
 'blanco':((.86,.86,.85),None,1),'negro':((.02,.02,.022),None,1),'tela':(L_(168,170,170),'tela',.5),'tela2':(L_(205,196,178),'tela',.5),'azul':(L_(34,58,120),'tela',.5),'mostaza':(L_(206,140,48),'tela',.5),'terracota':(L_(178,92,62),'tela',.5),'cortina':(L_(200,116,42),'tela',.5),
-'sabana':((.85,.84,.81),'tela',.5),'roblegris':(L_(168,163,156),'roblegris',.9,1),'tablagris':(L_(141,132,120),'tablagris',1.2,1,.5),'acero':(L_(150,152,153),None,1),'meson':(L_(96,92,84),'meson',.8,1),'gabinete':(L_(78,66,58),'wenge',1.0,1),'metal':(L_(190,192,194),None,1),'aluminio':(L_(236,238,239),None,1),'planta':(L_(74,116,52),None,1),'flor':(L_(170,52,60),None,1),'maceta':(L_(196,120,84),None,1),'alfombra':(L_(214,207,192),'tela',.8),
+'sabana':((.85,.84,.81),'tela',.5),'roblegris':(L_(168,163,156),'roblegris',.9,1),'tablagris':(L_(141,132,120),'tablagris',1.2,1,.5),'acero':(L_(150,152,153),None,1),'meson':(L_(96,92,84),'meson',.8,1),'gabinete':(L_(78,66,58),'wenge',1.0,1),'metal':(L_(190,192,194),None,1),'aluminio':(L_(46,46,48),None,1),'planta':(L_(74,116,52),None,1),'flor':(L_(170,52,60),None,1),'maceta':(L_(196,120,84),None,1),'alfombra':(L_(214,207,192),'tela',.8),
 'teja':(L_(178,104,78),'rustico',.6),'verde':(L_(166,186,72),'estuco',2),'vgris':(L_(186,190,188),'rustico',.8),'vecino':(L_(196,190,180),'estuco',3),'ladrillo':(L_(168,98,72),'ladrillo',1.2,1),'vazul':(L_(96,108,126),'estuco',3),'hormigon':(L_(150,148,142),'estuco',2),
 'carro':(L_(198,200,203),None,1),'autot':(L_(198,200,203),'auto',1,1),'llanta':((.02,.02,.02),None,1),'faro':(L_(190,24,20),None,1),'vidrio_osc':((.03,.04,.05),None,1),'arte':(L_(64,72,78),'marmol',1.6),'linea':(L_(214,170,40),None,1),'lampara':((1,.98,.95),None,1)}
 MAT={k:(v[0],*((None,1) if len(v)<3 else v[1:3]),*(v[3:] or (0,)),*((0,) if len(v)<5 else ()))[:5] for k,v in MAT.items()}
@@ -319,7 +319,7 @@ def newstair(g,z,nl,dx,rt):
         zz=z+rt*(i+1); W[g].prism('granito',q_,zz-rt-.03 if i or z else z+.001,zz)
     if PROP: reja(g,z,nl,rt,M,A,B); return
     rail(g,(M-.0,5.55,z+rt),(M,6.85,z+rt*5),8); rail(g,(M,6.85,z+rt*10-.05),(M,5.8,z+rt*(9+nl)-.02),7)
-# escalera al piso 3 en la propuesta: tubos verticales de aluminio blanco, como la foto elegida
+# escalera al piso 3 en la propuesta: tubos verticales de metal con pintura horneada negra, con el estilo de la foto elegida
 TU=.04; PA=.115  # tubo de 4 cm cada 11,5 cm: quedan unos 7,5 cm libres
 def fila(g,a,b,z0,z1,d=.036,zf=None,postes=False):
     'tubos verticales entre dos puntos en planta; zf(y) da el alto variable'
